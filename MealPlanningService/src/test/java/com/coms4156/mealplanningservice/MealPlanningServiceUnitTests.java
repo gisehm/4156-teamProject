@@ -1,5 +1,6 @@
 package com.coms4156.mealplanningservice;
 
+import com.coms4156.mealplanningservice.model.ClientLibrary;
 import com.coms4156.mealplanningservice.service.MealPlanningService;
 import com.coms4156.mealplanningservice.mealplan.MealType;
 import com.coms4156.mealplanningservice.mealplan.UpdateMealplanRequest;
@@ -7,6 +8,9 @@ import com.coms4156.mealplanningservice.model.MealPlan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.List;
 
 import java.time.DayOfWeek;
 import java.nio.file.Files;
@@ -72,6 +76,10 @@ class MealPlanningServiceUnitTests {
                 + "\"totalTimeMinutes\":30}}]}, {\"id\":\"plan-2\","
                 + "\"clientId\":\"client-2\",\"timeFrame\":\"day\","
                 + "\"schedule\":[]}]");
+
+        Files.writeString(
+            tempDir.resolve("libraries.json"),
+            "[{\"clientId\":\"client-1\",\"catalogIds\":[\"recipe-1\"]}]");
 
         localStorageService.setDirectory(tempDir);
     }
@@ -163,5 +171,28 @@ class MealPlanningServiceUnitTests {
         MealPlan mealplan7 = service.updateMealplan("client-1", "plan-1", null);
 
         assertNull(mealplan7);
+    }
+
+    @Test
+    void testSaveRecipeToLibrary() throws Exception {
+        // recipe is not in clients library, adds to library
+        ClientLibrary lib = service.saveRecipeToLibrary("client-1", "recipe-2");
+        assertEquals("client-1", lib.getClientId());
+        assertTrue(lib.getCatalogIds().contains("recipe-2"));
+
+        // client-2 has no library yet, library will be created,
+        // and the recipe will be added
+        ClientLibrary newLib = service.
+                saveRecipeToLibrary("client-2", "recipe-1");
+        assertEquals("client-2", newLib.getClientId());
+        assertEquals(List.of("recipe-1"), newLib.getCatalogIds());
+
+        // recipe is already in library, throws illegal argument
+        assertThrows(IllegalArgumentException.class,
+            () -> service.saveRecipeToLibrary("client-1", "recipe-1"));
+
+        // recipe id for recipe doesn't exist, throws illegal argument
+        assertThrows(IllegalArgumentException.class,
+            () -> service.saveRecipeToLibrary("client-1", "invalid-id"));
     }
 }

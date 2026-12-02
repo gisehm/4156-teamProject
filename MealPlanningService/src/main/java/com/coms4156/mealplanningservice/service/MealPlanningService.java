@@ -2,6 +2,7 @@ package com.coms4156.mealplanningservice.service;
 
 import com.coms4156.mealplanningservice.model.CatalogRecipe;
 import com.coms4156.mealplanningservice.model.Client;
+import com.coms4156.mealplanningservice.model.ClientLibrary;
 import com.coms4156.mealplanningservice.model.FindRecipeRequest;
 import com.coms4156.mealplanningservice.model.MealPlan;
 import com.coms4156.mealplanningservice.mealplan.MealType;
@@ -31,6 +32,9 @@ public class MealPlanningService {
 
   /** Name of the file that stores the recipe catalog. */
   private static final String CATALOG_FILE = "food_recipes.json";
+
+  /** Name of the file that stores client's recipe library. */
+  private static final String LIBRARY_FILE = "libraries.json";
 
   /** The object mapper. */
   private final ObjectMapper objectMapper = new ObjectMapper();
@@ -307,6 +311,51 @@ public class MealPlanningService {
         .filter(recipe -> DietChecker.satisfiesAll(recipe, diets))
         .min(Comparator.comparingInt(CatalogRecipe::getTotalTimeMins)
             .thenComparing(CatalogRecipe::getId));
+  }
+
+  /**
+   * Saves a recipe to the client's library.
+   *
+   * @param clientId the client ID
+   * @param recipeId the recipe ID to save
+   * @return the updated client library
+   * @throws IllegalArgumentException if the recipe is not found in the catalog
+   *                                  or it is saved in the clients library
+   * @throws IOException              if a storage file cannot be read or
+   *                                  written
+   */
+  public ClientLibrary saveRecipeToLibrary(
+      final String clientId, final String recipeId) throws IOException {
+    CatalogRecipe selectedRecipe = readList(
+        CATALOG_FILE, new TypeReference<List<CatalogRecipe>>() { })
+            .stream().filter(r -> recipeId.equals(r.getId()))
+            .findFirst()
+            .orElse(null);
+
+    if (selectedRecipe == null) {
+      throw new IllegalArgumentException(
+          "The recipe that was requested was not found.");
+    }
+    List<ClientLibrary> libraries = readList(
+        LIBRARY_FILE, new TypeReference<List<ClientLibrary>>() { });
+
+    ClientLibrary clientLibrary = libraries.stream()
+            .filter(l -> clientId.equals(l.getClientId()))
+            .findFirst()
+            .orElse(null);
+
+    if (clientLibrary == null) {
+      clientLibrary = new ClientLibrary(clientId, new ArrayList<>());
+      libraries.add(clientLibrary);
+    } else if (clientLibrary.getCatalogIds().stream()
+        .anyMatch(recipeId::equals)) {
+      throw new IllegalArgumentException(
+          "The recipe is already added to the list.");
+    }
+
+    clientLibrary.getCatalogIds().add(recipeId);
+    writeList(LIBRARY_FILE, libraries);
+    return clientLibrary;
   }
 
   /**
