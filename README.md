@@ -183,6 +183,7 @@ Click on the latest job on the top under "X workflow runs" then Click 'build' un
 ## AI Usage
 
 ### Nooraan Faizah
+Used Claude for code explanation and demo prep
 
 ### Yerzhan Abeyev
 
