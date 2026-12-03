@@ -2,6 +2,7 @@ package com.coms4156.mealplanningservice.controller;
 
 import com.coms4156.mealplanningservice.mealplan.UpdateMealplanRequest;
 import com.coms4156.mealplanningservice.model.Client;
+import com.coms4156.mealplanningservice.model.ClientLibrary;
 import com.coms4156.mealplanningservice.model.ClientResponse;
 import com.coms4156.mealplanningservice.model.CreateClientRequest;
 import com.coms4156.mealplanningservice.model.FindRecipeRequest;
@@ -143,6 +144,44 @@ public final class ApiController {
     } catch (IllegalArgumentException e) {
       return ResponseEntity.badRequest()
           .body(Map.of("error", e.getMessage()));
+    }
+  }
+
+  /**
+   * Saves a recipe to the client's library.
+   *
+   * @param recipeId the recipe ID
+   * @param clientId the client ID
+   * @param apiKey   the API key
+   * @return the library of the client
+   * @throws IOException if an I/O error occurs
+   */
+  @PostMapping("/clients/{client_id}/recipes/{recipe_id}")
+  public ResponseEntity<?> saveRecipeToClientLibrary(
+      @RequestHeader(value = "X-API-Key", required = false) final String apiKey,
+      @PathVariable("client_id") final String clientId,
+      @PathVariable("recipe_id") final String recipeId) throws IOException {
+    Optional<Client> caller = mealPlanningService.authenticate(apiKey);
+    if (caller.isEmpty()) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+              .body(Map.of("error", "a valid X-API-Key header is required"));
+    }
+    if (!clientId.equals(caller.get().getId())) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN)
+              .body(Map.of("error", "this API key cannot access that client"));
+    }
+    try {
+      ClientLibrary clientLibrary = mealPlanningService
+          .saveRecipeToLibrary(clientId, recipeId);
+      return ResponseEntity.status(HttpStatus.OK).body(clientLibrary);
+    } catch (IllegalArgumentException e) {
+      String msg = e.getMessage();
+      if (msg != null && msg.contains("already added")) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", msg));
+      }
+      return ResponseEntity.status(HttpStatus.NOT_FOUND)
+              .body(Map.of("error", msg));
     }
   }
 

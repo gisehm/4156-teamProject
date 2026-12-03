@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -86,6 +87,11 @@ class ApiControllerTest {
                                 + "\"totalTimeMinutes\":30}}]},{\"id\":\""
                                 + "plan-2\",\"clientId\":\"client-2\","
                                 + "\"timeFrame\":\"day\",\"schedule\":[]}]");
+
+                Files.writeString(
+                        tempDir.resolve("libraries.json"),
+                        "[{\"clientId\":\"client-1\","
+                        + "\"catalogIds\":[\"recipe-1\"]}]");
 
                 localStorageService.setDirectory(tempDir);
         }
@@ -255,5 +261,50 @@ class ApiControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("X-API-Key", "valid-key"))
                                 .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void testSaveRecipeToLibrary() throws Exception {
+                // valid key + recipe not yet in library, adds recipe
+                mockMvc.perform(post(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-2")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isOk());
+
+                // missing API key, authentication failure
+                mockMvc.perform(post(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-2")
+                                .header("X-API-Key", ""))
+                                .andExpect(status().isUnauthorized());
+
+                // invalid API key, authentication failure
+                mockMvc.perform(post(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-2")
+                                .header("X-API-Key", "invalid-key"))
+                                .andExpect(status().isUnauthorized());
+
+                // key belongs to a different client, authorization error
+                mockMvc.perform(post(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-2", "recipe-2")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isForbidden());
+
+                // recipe ID not in catalog, Not Found failure
+                mockMvc.perform(post(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "invalid-id")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isNotFound());
+
+                // recipe already in library, Invalid State Error
+                mockMvc.perform(post(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-1")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isConflict());
         }
 }
