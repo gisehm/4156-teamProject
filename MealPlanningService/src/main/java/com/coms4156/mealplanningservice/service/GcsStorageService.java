@@ -39,6 +39,7 @@ public final class GcsStorageService implements StorageService {
         "clients.json",
         "food_recipes.json",
         "mealplans.json",
+        "libraries.json"
     };
     for (String fileName : files) {
       BlobId blobId = BlobId.of(bucketName, fileName);
