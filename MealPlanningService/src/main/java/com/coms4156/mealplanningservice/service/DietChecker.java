@@ -1,6 +1,7 @@
 package com.coms4156.mealplanningservice.service;
 
 import com.coms4156.mealplanningservice.model.CatalogRecipe;
+import com.coms4156.mealplanningservice.model.Nutrients;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -11,15 +12,28 @@ import java.util.regex.Pattern;
  *
  * vegetarian: no meat, fish or shellfish, and not labelled non-vegetarian.
  * vegan: vegetarian, and also no dairy, eggs or honey.
- * high_protein: the dataset labels the recipe as high protein.
- * low_fat and low_carb are accepted but not enforced yet, because they need
- * nutrition data that the catalog does not have.
+ *
+ * With a recipe's estimated nutrition (see NutritionService):
+ * low_fat is at most 30% of energy from fat, high_protein at least 25% from
+ * protein, and low_carb at most 25% from carbohydrate.
+ *
+ * Without nutrition: high_protein uses the dataset's "high protein" label,
+ * and low_fat and low_carb are not enforced.
  */
 public final class DietChecker {
 
   /** The diet tags that clients may request. */
   private static final Set<String> SUPPORTED_DIETS = Set.of(
       "vegetarian", "vegan", "high_protein", "low_fat", "low_carb");
+
+  /** Largest share of energy from fat for a low_fat recipe. */
+  private static final double MAX_FAT_SHARE = 0.30;
+
+  /** Smallest share of energy from protein for a high_protein recipe. */
+  private static final double MIN_PROTEIN_SHARE = 0.25;
+
+  /** Largest share of energy from carbohydrate for a low_carb recipe. */
+  private static final double MAX_CARBS_SHARE = 0.25;
 
   /** Matches meat ingredients as whole words. */
   private static final Pattern MEAT = AllergenChecker.wholeWordPattern(
@@ -84,6 +98,50 @@ public final class DietChecker {
         return true;
       default:
         throw new IllegalArgumentException("unsupported diet: " + diet);
+    }
+  }
+
+  /**
+   * Checks that the recipe satisfies every given diet, using its estimated
+   * nutrition for low_fat, high_protein and low_carb.
+   *
+   * @param recipe    the catalog recipe
+   * @param nutrients the recipe's estimated nutrition
+   * @param diets     supported diet tags
+   * @return true if the recipe satisfies all of the diets
+   * @throws IllegalArgumentException if a diet tag is not supported
+   */
+  public static boolean satisfiesAll(final CatalogRecipe recipe,
+      final Nutrients nutrients, final List<String> diets) {
+    return diets.stream()
+        .allMatch(diet -> satisfies(recipe, nutrients, diet));
+  }
+
+  /**
+   * Checks that the recipe satisfies one diet, using its estimated
+   * nutrition for the nutrient-based diets:
+   * low_fat is at most 30% of energy from fat, high_protein at least 25%
+   * from protein, and low_carb at most 25% from carbohydrate.
+   *
+   * @param recipe    the catalog recipe
+   * @param nutrients the recipe's estimated nutrition
+   * @param diet      a supported diet tag
+   * @return true if the recipe satisfies the diet
+   * @throws IllegalArgumentException if the diet tag is not supported
+   */
+  public static boolean satisfies(final CatalogRecipe recipe,
+      final Nutrients nutrients, final String diet) {
+    switch (diet) {
+      case "high_protein":
+        return nutrients.proteinEnergyShare() >= MIN_PROTEIN_SHARE;
+      case "low_fat":
+        return nutrients.kcal().signum() > 0
+            && nutrients.fatEnergyShare() <= MAX_FAT_SHARE;
+      case "low_carb":
+        return nutrients.kcal().signum() > 0
+            && nutrients.carbsEnergyShare() <= MAX_CARBS_SHARE;
+      default:
+        return satisfies(recipe, diet);
     }
   }
 

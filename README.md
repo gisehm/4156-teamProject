@@ -108,7 +108,9 @@ Response (`201`):
 
 ### POST /v1/clients/{client_id}/recipes
 
-Finds the catalog recipe that best matches the client's constraints: of all recipes that pass every constraint, the one with the shortest total time.
+Finds the catalog recipe that best matches the client's constraints: of all recipes that pass every constraint, the one with the shortest total time. Ties go to the recipe whose calories are closest to `max_calories`, then to the lowest recipe ID.
+
+**Nutrition is an estimate.** The recipe catalog lists ingredient names without amounts or servings, so calories cannot be exact. Each ingredient contributes a standard per-serving portion (for example 1 g for ground spices, 10 g for oils, 50 g for rice or flour, 75 g for vegetables) with its USDA FoodData Central values per 100 g. The values come from `MealPlanningService/src/main/resources/data/ingredient_nutrients.json`, built from the USDA SR Legacy dataset by `MealPlanningService/scripts/build_ingredient_nutrients.py`, which explains how to rebuild it. Ingredients missing from that file are looked up through the FoodData Central API when a `USDA_API_KEY` environment variable is set (free key: https://api.data.gov/signup); without a key they are skipped.
 
 **Inputs**
 
@@ -118,11 +120,11 @@ Finds the catalog recipe that best matches the client's constraints: of all reci
 | Path | `client_id` | The ID of the client making the request |
 | Body | `meal_type` | Required. The course to match, ignoring case (e.g. `breakfast`, `lunch`, `dinner`, `snack`) |
 | Body | `max_prep_time_mins` | Optional. The longest total time in minutes |
-| Body | `diet_type` | Optional list from `vegetarian`, `vegan`, `high_protein`, `low_fat`, `low_carb` |
+| Body | `diet_type` | Optional list from `vegetarian`, `vegan`, `high_protein` (at least 25% of calories from protein), `low_fat` (at most 30% from fat), `low_carb` (at most 25% from carbohydrate) |
 | Body | `allergens` | Optional list from `peanuts`, `tree_nuts`, `dairy`, `eggs`, `soy`, `wheat`, `fish`, `shellfish`, `sesame` |
-| Body | `max_calories` | Optional. Accepted but not applied yet, since the catalog has no nutrition data (same for `low_fat` and `low_carb`) |
+| Body | `max_calories` | Optional. The most estimated calories for one serving |
 
-**Output (200)**: the recipe as JSON, with `recipe_id`, `meal_type`, `name`, `description`, `url`, `ingredients` (list) and `total_time_mins`.
+**Output (200)**: the recipe as JSON, with `recipe_id`, `meal_type`, `name`, `description`, `url`, `ingredients` (list), `total_time_mins` and `nutrients` (estimated `kcal`, `protein_g`, `fat_g` and `carbs_g` for one serving).
 
 **Side effects**: none. The recipe is not yet saved to the client's library.
 
@@ -153,7 +155,7 @@ curl -X POST http://127.0.0.1:8080/v1/clients/b649544e-c51d-4e89-8f3b-cc83f37e8c
 Response (`200`, description shortened):
 
 ```
-{"recipe_id":"13EEA8BB8-2860","meal_type":"breakfast","url":"https://www.archanaskitchen.com/the-green-flush-healthy-fresh-juice-recipe","name":"Spiced Bottle Gourd And Spinach Juice Recipe","description":"The Green Flush, is a healthy green juice ...","ingredients":["Bottle gourd (lauki)","Spinach Leaves (Palak)","Cucumber","Ginger","Cumin seeds","Black Salt","Lemon","Water"],"total_time_mins":10}
+{"recipe_id":"13EEA8BB8-2860","meal_type":"breakfast","url":"https://www.archanaskitchen.com/the-green-flush-healthy-fresh-juice-recipe","name":"Spiced Bottle Gourd And Spinach Juice Recipe","description":"The Green Flush, is a healthy green juice ...","ingredients":["Bottle gourd (lauki)","Spinach Leaves (Palak)","Cucumber","Ginger","Cumin seeds","Black Salt","Lemon","Water"],"total_time_mins":10,"nutrients":{"kcal":48,"protein_g":3.4,"fat_g":0.7,"carbs_g":9.8}}
 ```
 
 **Ways it should not work** (each returns an error and changes nothing):
@@ -315,6 +317,7 @@ Did not use AI in creation of code, tests, or README documentation.
 
 ## Third-Party Code & Data
 * Food Recipes used for food_recipes.json: https://www.kaggle.com/datasets/sarthak71/food-recipes
+* Ingredient nutrition used for ingredient_nutrients.json: USDA FoodData Central, SR Legacy dataset (April 2018), https://fdc.nal.usda.gov
 
 ## Tools Used
 
