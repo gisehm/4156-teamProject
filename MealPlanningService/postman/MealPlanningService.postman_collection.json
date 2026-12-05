@@ -790,7 +790,7 @@
     },
     {
       "key": "baseUrl",
-      "value": "https://meal-planning-service-441033941199.us-east1.run.app"
+      "value": "http://127.0.0.1:8080"
     }
   ]
 }

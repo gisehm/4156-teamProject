@@ -35,6 +35,8 @@ jobs:
       working-directory: ./MealPlanningService
     - name: Run Postman tests
       run: |
+        java -jar target/*.jar
         cd postman
-        newman run MealPlanningService.postman_collection.json
+        newman run MealPlanningService.postman_collection.json \
+          --env-var "baseUrl=http://127.0.0.1:8080"
       working-directory: ./MealPlanningService
