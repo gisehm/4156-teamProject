@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.coms4156.mealplanningservice.model.Client;
@@ -30,13 +31,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ClientRegistrationServiceTests {
 
+  /** Stored clients JSON with one existing client named John. */
   private static final String CLIENTS_JSON =
       "[{\"id\":\"client-1\",\"name\":\"John\",\"apiKey\":\"key-1\"}]";
 
+  /** Mapper used to read back the clients the service saves. */
   private final ObjectMapper objectMapper = new ObjectMapper();
 
+  /** Mocked storage for the clients file. */
   @Mock private StorageService storageService;
 
+  /** The service under test. */
   private MealPlanningService service;
 
   @BeforeEach
@@ -113,6 +118,26 @@ class ClientRegistrationServiceTests {
         DuplicateClientException.class,
         () -> service.registerClient("  jOHN "));
     verify(storageService, never()).writeFile(anyString(), anyString());
+  }
+
+  @Test
+  void registerClientRejectsNullOrBlankName() {
+    assertThrows(
+        IllegalArgumentException.class, () -> service.registerClient(null));
+    assertThrows(
+        IllegalArgumentException.class, () -> service.registerClient("   "));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
+  void registerClientSkipsStoredClientsWithoutName() throws Exception {
+    when(storageService.readFile("clients.json")).thenReturn(
+        "[{\"id\":\"client-0\",\"apiKey\":\"key-0\"}]");
+
+    Client client = service.registerClient("Mary");
+
+    assertEquals("Mary", client.getName());
+    assertEquals(2, captureWrittenClients().size());
   }
 
   @Test

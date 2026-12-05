@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class FindRecipeServiceTests {
 
+  /** A small recipe catalog that covers each filter case. */
   private static final String CATALOG_JSON = "["
       + recipeJson("L-slow", "Lunch", "Vegetarian", 45, "Rice|Dal")
       + "," + recipeJson("L-peanut", "Lunch", "Vegetarian", 10,
@@ -34,8 +35,10 @@ class FindRecipeServiceTests {
       + "," + recipeJson("D-fast", "Dinner", "Vegetarian", 5, "Soup")
       + "]";
 
+  /** Mocked storage that serves the recipe catalog. */
   @Mock private StorageService storageService;
 
+  /** The service under test. */
   private MealPlanningService service;
 
   private static String recipeJson(
@@ -118,6 +121,23 @@ class FindRecipeServiceTests {
   }
 
   @Test
+  void findRecipeRejectsNullMealType() {
+    FindRecipeRequest request =
+        new FindRecipeRequest(null, null, null, null, null);
+
+    assertThrows(
+        IllegalArgumentException.class, () -> service.findRecipe(request));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
+  void findRecipeRejectsNullRequest() {
+    assertThrows(
+        IllegalArgumentException.class, () -> service.findRecipe(null));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
   void findRecipeRejectsNonPositiveLimits() {
     FindRecipeRequest request =
         new FindRecipeRequest("lunch", 0, null, null, null);
@@ -151,6 +171,7 @@ class FindRecipeServiceTests {
     when(storageService.readFile("food_recipes.json"))
         .thenThrow(new IOException("disk error"));
 
-    assertThrows(IOException.class, () -> service.findRecipe(lunch(null, null)));
+    assertThrows(IOException.class,
+        () -> service.findRecipe(lunch(null, null)));
   }
 }

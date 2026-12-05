@@ -24,8 +24,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class ClientRegistrationControllerTests {
 
+  /** Mocked service that the controller calls. */
   @Mock private MealPlanningService mealPlanningService;
 
+  /** MockMvc client used to send requests to the controller. */
   private MockMvc mockMvc;
 
   @BeforeEach
@@ -94,6 +96,16 @@ class ClientRegistrationControllerTests {
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"name\":\"   \"}"))
         .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(mealPlanningService);
+  }
+
+  @Test
+  void registerClientReturns400WhenBodyMissing() throws Exception {
+    mockMvc.perform(post("/v1/clients")
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").exists());
 
     verifyNoInteractions(mealPlanningService);
   }
