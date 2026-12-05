@@ -24,8 +24,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class ClientRegistrationControllerTests {
 
+  /** Mocked service that the controller calls. */
   @Mock private MealPlanningService mealPlanningService;
 
+  /** MockMvc client used to send requests to the controller. */
   private MockMvc mockMvc;
 
   @BeforeEach

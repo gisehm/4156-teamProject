@@ -30,13 +30,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ClientRegistrationServiceTests {
 
+  /** Stored clients JSON with one existing client named John. */
   private static final String CLIENTS_JSON =
       "[{\"id\":\"client-1\",\"name\":\"John\",\"apiKey\":\"key-1\"}]";
 
+  /** Mapper used to read back the clients the service saves. */
   private final ObjectMapper objectMapper = new ObjectMapper();
 
+  /** Mocked storage for the clients file. */
   @Mock private StorageService storageService;
 
+  /** The service under test. */
   private MealPlanningService service;
 
   @BeforeEach

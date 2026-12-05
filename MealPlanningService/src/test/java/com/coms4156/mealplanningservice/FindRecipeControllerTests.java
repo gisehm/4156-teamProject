@@ -31,12 +31,15 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class FindRecipeControllerTests {
 
+  /** A valid find-recipe request body. */
   private static final String BODY = "{\"meal_type\":\"lunch\","
       + "\"max_calories\":400,\"diet_type\":[\"vegetarian\"],"
       + "\"allergens\":[\"peanuts\"],\"max_prep_time_mins\":40}";
 
+  /** Mocked service that the controller calls. */
   @Mock private MealPlanningService mealPlanningService;
 
+  /** MockMvc client used to send requests to the controller. */
   private MockMvc mockMvc;
 
   @BeforeEach
