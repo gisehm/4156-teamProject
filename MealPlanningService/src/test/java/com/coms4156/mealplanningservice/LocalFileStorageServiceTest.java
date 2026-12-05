@@ -30,7 +30,8 @@ class LocalFileStorageServiceTest {
 
   @Test
   void createsAndReplacesTheRequestedFile() throws IOException {
-    LocalFileStorageService storage = new LocalFileStorageService(directory.toString());
+    LocalFileStorageService storage =
+        new LocalFileStorageService(directory.toString());
 
     storage.writeFile("mealplans.json", "[]");
     assertEquals("[]", storage.readFile("mealplans.json"));
@@ -42,7 +43,8 @@ class LocalFileStorageServiceTest {
 
   @Test
   void concurrentReadersOnlySeeCompleteJsonVersions() throws Exception {
-    LocalFileStorageService storage = new LocalFileStorageService(directory.toString());
+    LocalFileStorageService storage =
+        new LocalFileStorageService(directory.toString());
     String oldJson = "[{\"data\":\"" + "a".repeat(2 * 1024 * 1024) + "\"}]";
     String newJson = "[{\"data\":\"" + "b".repeat(2 * 1024 * 1024) + "\"}]";
     storage.writeFile("mealplans.json", oldJson);
@@ -97,8 +99,10 @@ class LocalFileStorageServiceTest {
   @Test
   void failedReplacementPreservesDestinationAndRemovesTemporaryFile()
       throws IOException {
-    LocalFileStorageService storage = new LocalFileStorageService(directory.toString());
-    Path destination = Files.createDirectory(directory.resolve("mealplans.json"));
+    LocalFileStorageService storage =
+        new LocalFileStorageService(directory.toString());
+    Path destination = Files.createDirectory(
+        directory.resolve("mealplans.json"));
     Path existing = destination.resolve("existing.json");
     Files.writeString(existing, "[{\"id\":\"preserved\"}]");
 
