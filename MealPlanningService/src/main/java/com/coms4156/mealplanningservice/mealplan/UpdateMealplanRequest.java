@@ -40,15 +40,6 @@ public class UpdateMealplanRequest {
     }
 
     /**
-     * Gets the index for the corresponding day.
-     *
-     * @return the day index
-     */
-    public int getDayIndex() {
-        return day.getValue() - 1;
-    }
-
-    /**
      * Sets the chosen day.
      *
      * @param day the day

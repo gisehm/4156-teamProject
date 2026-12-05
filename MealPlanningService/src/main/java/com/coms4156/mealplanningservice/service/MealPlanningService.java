@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -202,45 +203,98 @@ public class MealPlanningService {
    * @param mealplanId the mealplan ID
    * @param request    the request including day, mealtype, and recipe id
    * @return updated mealplan with one changed recipe
-   * @throws IllegalArgumentException if the request is invalid
    * @throws IOException              if the catalog file cannot be read
+   * @throws IllegalArgumentException if the request is invalid
+   * @throws NoSuchElementException   if the recipe constraints are violated
    */
   public MealPlan updateMealplan(final String clientId, final String mealplanId,
       final UpdateMealplanRequest request) throws IOException {
 
-    if (request == null) {
-      return null;
+    // ensuring inputs are valid
+    if (request == null || request.getDay() == null
+        || request.getMealtype() == null || request.getRecipeId() == null
+        || request.getRecipeId().isBlank()) {
+      throw new IllegalArgumentException(
+          "valid day, meal type, recipe id, and recipe request are required");
     }
 
+    // read list of mealplans
     List<MealPlan> mealplans = readList("mealplans.json",
         new TypeReference<>() {
         });
 
+    // use client id and mealplan id to find specific mealplan
     MealPlan mealplan = mealplans.stream()
         .filter(plan -> plan.getClientId().equals(clientId))
         .filter(plan -> plan.getId().equals(mealplanId))
         .findFirst()
         .orElse(null);
 
+    if (mealplan == null) {
+      return null;
+    }
+
+    // read recipes list
     List<CatalogRecipe> recipes = readList("food_recipes.json",
         new TypeReference<>() {
         });
 
+    // get new recipe
     CatalogRecipe newRecipe = recipes.stream()
         .filter(recipe -> request.getRecipeId().equals(recipe.getId()))
         .findFirst().orElse(null);
 
-    if (mealplan == null || newRecipe == null) {
-      return null;
+    if (newRecipe == null) {
+      throw new IllegalArgumentException("unknown or invalid recipe id");
     }
 
-    PlanningRecipe newPlannedRecipe = new PlanningRecipe(newRecipe.getId(),
-        request.getMealtype(), BigDecimal.ZERO,
-        newRecipe.getTotalTimeMins());
+    // allergen constraint check
+    if (!AllergenChecker.isFreeOf(newRecipe.ingredientList(),
+        valueOrEmpty(mealplan.getAllergens()))) {
+      throw new NoSuchElementException("recipe violates allergens constraint");
+    }
+
+    // diet constraint check
+    if (!DietChecker.satisfiesAll(newRecipe,
+        valueOrEmpty(mealplan.getDiet()))) {
+      throw new NoSuchElementException("recipe violates diet constraint");
+    }
+
+    // maxpreptime constraint check
+    if (newRecipe.getTotalTimeMins() > mealplan.getMaxPrepTimeMins()) {
+      throw new NoSuchElementException(
+          "recipe violates max prep time constraint");
+    }
+
+    // get days and meals of mealplan (schedule)
     List<PlannedDay> schedule = mealplan.getSchedule();
-    PlannedDay schedDay = schedule.get(request.getDayIndex());
+    int dayIndex = -1;
+    // ensure requested day exists in mealplan schedule
+    for (int i = 0; i < schedule.size(); i++) {
+      if (schedule.get(i).day() == request.getDay()) {
+        dayIndex = i;
+        break;
+      }
+    }
+
+    if (dayIndex == -1) {
+      throw new IllegalArgumentException("chosen day isn't in this meal plan");
+    }
+
+    // ensure we're getting recipe to fit accurate mealtype
+    if (!request.getMealtype().name().equalsIgnoreCase(newRecipe.getCourse())) {
+      throw new IllegalArgumentException("recipe meal types don't match");
+    }
+
+    // establishing new recipe, calories hard-coded as teammembers haven't
+    // completed this part
+    PlanningRecipe newPlannedRecipe = new PlanningRecipe(newRecipe.getId(),
+        request.getMealtype(), BigDecimal.valueOf(300),
+        newRecipe.getTotalTimeMins());
+    PlannedDay schedDay = schedule.get(dayIndex);
     PlannedDay updatedDay;
 
+    // based on mealtype, determine how new planned day will look like
     switch (request.getMealtype()) {
       case MealType.BREAKFAST:
         updatedDay = new PlannedDay(request.getDay(), newPlannedRecipe,
@@ -258,8 +312,8 @@ public class MealPlanningService {
         throw new IOException(": no valid mealtype given");
     }
 
-    schedule.set(request.getDayIndex(), updatedDay);
-
+    schedule.set(dayIndex, updatedDay);
+    mealplan.setSchedule(schedule);
     writeList("mealplans.json", mealplans);
 
     return mealplan;
@@ -327,22 +381,24 @@ public class MealPlanningService {
   public ClientLibrary saveRecipeToLibrary(
       final String clientId, final String recipeId) throws IOException {
     CatalogRecipe selectedRecipe = readList(
-        CATALOG_FILE, new TypeReference<List<CatalogRecipe>>() { })
-            .stream().filter(r -> recipeId.equals(r.getId()))
-            .findFirst()
-            .orElse(null);
+        CATALOG_FILE, new TypeReference<List<CatalogRecipe>>() {
+        })
+        .stream().filter(r -> recipeId.equals(r.getId()))
+        .findFirst()
+        .orElse(null);
 
     if (selectedRecipe == null) {
       throw new IllegalArgumentException(
           "The recipe that was requested was not found.");
     }
     List<ClientLibrary> libraries = readList(
-        LIBRARY_FILE, new TypeReference<List<ClientLibrary>>() { });
+        LIBRARY_FILE, new TypeReference<List<ClientLibrary>>() {
+        });
 
     ClientLibrary clientLibrary = libraries.stream()
-            .filter(l -> clientId.equals(l.getClientId()))
-            .findFirst()
-            .orElse(null);
+        .filter(l -> clientId.equals(l.getClientId()))
+        .findFirst()
+        .orElse(null);
 
     if (clientLibrary == null) {
       clientLibrary = new ClientLibrary(clientId, new ArrayList<>());
