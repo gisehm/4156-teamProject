@@ -297,6 +297,7 @@ Click on the latest job on the top under "X workflow runs" then Click 'build' un
 ## AI Usage
 
 ### Nooraan Faizah
+Used Claude for code explanation and demo prep
 
 ### Yerzhan Abeyev
 Did not use AI in creation of code. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. Example prompts (simplified):
