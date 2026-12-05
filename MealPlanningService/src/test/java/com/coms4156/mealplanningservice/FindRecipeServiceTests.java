@@ -121,6 +121,23 @@ class FindRecipeServiceTests {
   }
 
   @Test
+  void findRecipeRejectsNullMealType() {
+    FindRecipeRequest request =
+        new FindRecipeRequest(null, null, null, null, null);
+
+    assertThrows(
+        IllegalArgumentException.class, () -> service.findRecipe(request));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
+  void findRecipeRejectsNullRequest() {
+    assertThrows(
+        IllegalArgumentException.class, () -> service.findRecipe(null));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
   void findRecipeRejectsNonPositiveLimits() {
     FindRecipeRequest request =
         new FindRecipeRequest("lunch", 0, null, null, null);

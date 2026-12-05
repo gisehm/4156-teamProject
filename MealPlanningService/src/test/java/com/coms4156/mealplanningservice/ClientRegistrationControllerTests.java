@@ -101,6 +101,16 @@ class ClientRegistrationControllerTests {
   }
 
   @Test
+  void registerClientReturns400WhenBodyMissing() throws Exception {
+    mockMvc.perform(post("/v1/clients")
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").exists());
+
+    verifyNoInteractions(mealPlanningService);
+  }
+
+  @Test
   void registerClientReturns400WhenJsonMalformed() throws Exception {
     mockMvc.perform(post("/v1/clients")
             .contentType(MediaType.APPLICATION_JSON)

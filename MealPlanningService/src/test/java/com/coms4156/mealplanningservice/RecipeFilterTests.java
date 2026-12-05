@@ -1,5 +1,6 @@
 package com.coms4156.mealplanningservice;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -85,6 +86,38 @@ class RecipeFilterTests {
         recipe("Vegetarian", "Rice|Ghee"), "vegan"));
     assertFalse(DietChecker.satisfies(
         recipe("Vegetarian", "Oats|Honey"), "vegan"));
+  }
+
+  @Test
+  void vegetarianRejectsFishAndShellfish() {
+    assertFalse(DietChecker.satisfies(
+        recipe("Vegetarian", "Rice|Salmon fillet"), "vegetarian"));
+    assertFalse(DietChecker.satisfies(
+        recipe("Vegetarian", "Rice|Prawns"), "vegetarian"));
+  }
+
+  @Test
+  void veganRejectsMeatMilkAndEggs() {
+    assertFalse(DietChecker.satisfies(
+        recipe("Non Vegeterian", "Rice|Onion"), "vegan"));
+    assertFalse(DietChecker.satisfies(
+        recipe("Vegetarian", "Oats|Milk"), "vegan"));
+    assertFalse(DietChecker.satisfies(
+        recipe("Vegetarian", "Rice|Boiled egg"), "vegan"));
+  }
+
+  @Test
+  void missingDietLabelIsTreatedAsEmpty() {
+    assertTrue(DietChecker.satisfies(recipe(null, "Rice|Dal"), "vegetarian"));
+    assertFalse(DietChecker.satisfies(recipe(null, "Dal"), "high_protein"));
+  }
+
+  @Test
+  void ingredientListHandlesEmptyValues() {
+    assertTrue(recipe("Vegetarian", null).ingredientList().isEmpty());
+    assertTrue(recipe("Vegetarian", "   ").ingredientList().isEmpty());
+    assertEquals(List.of("Rice", "Dal"),
+        recipe("Vegetarian", " Rice || Dal |").ingredientList());
   }
 
   @Test
