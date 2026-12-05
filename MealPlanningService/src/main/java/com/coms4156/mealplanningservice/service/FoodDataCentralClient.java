@@ -45,6 +45,18 @@ public final class FoodDataCentralClient implements UsdaClient {
   /** USDA nutrient number for carbohydrate. */
   private static final String CARBS = "205";
 
+  /** USDA nutrient number for saturated fat. */
+  private static final String SATURATED_FAT = "606";
+
+  /** USDA nutrient number for total sugars. */
+  private static final String SUGARS = "269";
+
+  /** USDA nutrient number for dietary fiber. */
+  private static final String FIBER = "291";
+
+  /** USDA nutrient number for sodium, in milligrams. */
+  private static final String SODIUM = "307";
+
   /** Logger for failed lookups. */
   private static final Logger LOG =
       LoggerFactory.getLogger(FoodDataCentralClient.class);
@@ -142,9 +154,13 @@ public final class FoodDataCentralClient implements UsdaClient {
         food.path("fdcId").asLong(),
         DEFAULT_PORTION_G,
         values.get(ENERGY),
-        values.getOrDefault(PROTEIN, BigDecimal.ZERO),
-        values.getOrDefault(FAT, BigDecimal.ZERO),
-        values.getOrDefault(CARBS, BigDecimal.ZERO)));
+        values.get(PROTEIN),
+        values.get(FAT),
+        values.get(CARBS),
+        values.get(SATURATED_FAT),
+        values.get(SUGARS),
+        values.get(FIBER),
+        values.get(SODIUM)));
   }
 
   /**

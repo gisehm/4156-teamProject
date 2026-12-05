@@ -60,7 +60,7 @@ class FindRecipeNutritionTests {
       final String carbs) {
     return new IngredientNutrient(1L, BigDecimal.valueOf(portion),
         new BigDecimal(kcal), new BigDecimal(protein), new BigDecimal(fat),
-        new BigDecimal(carbs));
+        new BigDecimal(carbs), null, null, null, null);
   }
 
   private static FindRecipeRequest lunch(final Integer maxCalories,

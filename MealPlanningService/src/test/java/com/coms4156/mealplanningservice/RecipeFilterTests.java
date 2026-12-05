@@ -34,8 +34,9 @@ class RecipeFilterTests {
    */
   private static Nutrients kcal400(final int protein, final int fat,
       final int carbs) {
-    return new Nutrients(BigDecimal.valueOf(400), BigDecimal.valueOf(protein),
-        BigDecimal.valueOf(fat), BigDecimal.valueOf(carbs));
+    return new Nutrients(BigDecimal.valueOf(400), BigDecimal.valueOf(fat),
+        BigDecimal.ZERO, BigDecimal.valueOf(carbs), BigDecimal.ZERO,
+        BigDecimal.ZERO, BigDecimal.valueOf(protein), BigDecimal.ZERO);
   }
 
   @Test

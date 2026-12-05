@@ -5,25 +5,35 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * Estimated nutrition for one serving of a recipe.
+ * Estimated nutrition for one serving of a recipe, in the order of the
+ * project proposal's "nutrients" object.
  *
  * <p>The recipe catalog lists ingredient names without amounts, so these
  * values are estimates built from USDA FoodData Central values and a
  * standard portion of each ingredient.
  *
- * @param kcal     energy in kilocalories
- * @param proteinG protein in grams
- * @param fatG     total fat in grams
- * @param carbsG   carbohydrate in grams
+ * @param kcal          energy in kilocalories
+ * @param fatG          total fat in grams
+ * @param saturatedFatG saturated fat in grams
+ * @param carbsG        carbohydrate in grams
+ * @param sugarsG       total sugars in grams
+ * @param fiberG        dietary fiber in grams
+ * @param proteinG      protein in grams
+ * @param saltG         salt in grams (sodium times 2.5)
  */
 public record Nutrients(
     @JsonProperty("kcal") BigDecimal kcal,
-    @JsonProperty("protein_g") BigDecimal proteinG,
     @JsonProperty("fat_g") BigDecimal fatG,
-    @JsonProperty("carbs_g") BigDecimal carbsG) {
+    @JsonProperty("saturated_fat_g") BigDecimal saturatedFatG,
+    @JsonProperty("carbs_g") BigDecimal carbsG,
+    @JsonProperty("sugars_g") BigDecimal sugarsG,
+    @JsonProperty("fiber_g") BigDecimal fiberG,
+    @JsonProperty("protein_g") BigDecimal proteinG,
+    @JsonProperty("salt_g") BigDecimal saltG) {
 
   /** Nutrition with every value at zero. */
   public static final Nutrients ZERO = new Nutrients(
+      BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
       BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 
   /** Kilocalories in one gram of protein or carbohydrate. */
@@ -42,9 +52,13 @@ public record Nutrients(
   public Nutrients plus(final Nutrients other) {
     return new Nutrients(
         kcal.add(other.kcal),
-        proteinG.add(other.proteinG),
         fatG.add(other.fatG),
-        carbsG.add(other.carbsG));
+        saturatedFatG.add(other.saturatedFatG),
+        carbsG.add(other.carbsG),
+        sugarsG.add(other.sugarsG),
+        fiberG.add(other.fiberG),
+        proteinG.add(other.proteinG),
+        saltG.add(other.saltG));
   }
 
   /**
@@ -56,9 +70,13 @@ public record Nutrients(
   public Nutrients rounded() {
     return new Nutrients(
         kcal.setScale(0, RoundingMode.HALF_UP),
-        proteinG.setScale(1, RoundingMode.HALF_UP),
-        fatG.setScale(1, RoundingMode.HALF_UP),
-        carbsG.setScale(1, RoundingMode.HALF_UP));
+        oneDecimal(fatG),
+        oneDecimal(saturatedFatG),
+        oneDecimal(carbsG),
+        oneDecimal(sugarsG),
+        oneDecimal(fiberG),
+        oneDecimal(proteinG),
+        oneDecimal(saltG));
   }
 
   /**
@@ -101,5 +119,15 @@ public record Nutrients(
       return 0;
     }
     return grams.multiply(kcalPerGram).doubleValue() / kcal.doubleValue();
+  }
+
+  /**
+   * Rounds a value to one decimal place.
+   *
+   * @param value the value
+   * @return the rounded value
+   */
+  private static BigDecimal oneDecimal(final BigDecimal value) {
+    return value.setScale(1, RoundingMode.HALF_UP);
   }
 }

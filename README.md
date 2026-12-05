@@ -110,7 +110,7 @@ Response (`201`):
 
 Finds the catalog recipe that best matches the client's constraints: of all recipes that pass every constraint, the one with the shortest total time. Ties go to the recipe whose calories are closest to `max_calories`, then to the lowest recipe ID.
 
-**Nutrition is an estimate.** The recipe catalog lists ingredient names without amounts or servings, so calories cannot be exact. Each ingredient contributes a standard per-serving portion (for example 1 g for ground spices, 10 g for oils, 50 g for rice or flour, 75 g for vegetables) with its USDA FoodData Central values per 100 g. The values come from `MealPlanningService/src/main/resources/data/ingredient_nutrients.json`, built from the USDA SR Legacy dataset by `MealPlanningService/scripts/build_ingredient_nutrients.py`, which explains how to rebuild it. Ingredients missing from that file are looked up through the FoodData Central API when a `USDA_API_KEY` environment variable is set (free key: https://api.data.gov/signup); without a key they are skipped.
+**Nutrition is an estimate.** The recipe catalog lists ingredient names without amounts or servings, so calories cannot be exact. Each ingredient contributes a standard per-serving portion (for example 1 g for salt and ground spices, 10 g for oils, 50 g for rice or flour, 75 g for vegetables) with its USDA FoodData Central values per 100 g. The values come from `MealPlanningService/src/main/resources/data/ingredient_nutrients.json`, built from the USDA SR Legacy dataset by `MealPlanningService/scripts/build_ingredient_nutrients.py`, which explains how to rebuild it. Ingredients missing from that file are looked up through the FoodData Central API when a `USDA_API_KEY` environment variable is set (free key: https://api.data.gov/signup); without a key they are skipped.
 
 **Inputs**
 
@@ -124,7 +124,7 @@ Finds the catalog recipe that best matches the client's constraints: of all reci
 | Body | `allergens` | Optional list from `peanuts`, `tree_nuts`, `dairy`, `eggs`, `soy`, `wheat`, `fish`, `shellfish`, `sesame` |
 | Body | `max_calories` | Optional. The most estimated calories for one serving |
 
-**Output (200)**: the recipe as JSON, with `recipe_id`, `meal_type`, `name`, `description`, `url`, `ingredients` (list), `total_time_mins` and `nutrients` (estimated `kcal`, `protein_g`, `fat_g` and `carbs_g` for one serving).
+**Output (200)**: the recipe as JSON, with `recipe_id`, `meal_type`, `name`, `description`, `url`, `ingredients` (list), `total_time_mins` and `nutrients`: the estimated `kcal`, `fat_g`, `saturated_fat_g`, `carbs_g`, `sugars_g`, `fiber_g`, `protein_g` and `salt_g` for one serving. Salt is calculated from USDA's sodium value (salt = sodium × 2.5); a value USDA does not report for an ingredient counts as 0.
 
 **Side effects**: none. The recipe is not yet saved to the client's library.
 
@@ -155,7 +155,7 @@ curl -X POST http://127.0.0.1:8080/v1/clients/b649544e-c51d-4e89-8f3b-cc83f37e8c
 Response (`200`, description shortened):
 
 ```
-{"recipe_id":"13EEA8BB8-2860","meal_type":"breakfast","url":"https://www.archanaskitchen.com/the-green-flush-healthy-fresh-juice-recipe","name":"Spiced Bottle Gourd And Spinach Juice Recipe","description":"The Green Flush, is a healthy green juice ...","ingredients":["Bottle gourd (lauki)","Spinach Leaves (Palak)","Cucumber","Ginger","Cumin seeds","Black Salt","Lemon","Water"],"total_time_mins":10,"nutrients":{"kcal":48,"protein_g":3.4,"fat_g":0.7,"carbs_g":9.8}}
+{"recipe_id":"13EEA8BB8-2860","meal_type":"breakfast","url":"https://www.archanaskitchen.com/the-green-flush-healthy-fresh-juice-recipe","name":"Spiced Bottle Gourd And Spinach Juice Recipe","description":"The Green Flush, is a healthy green juice ...","ingredients":["Bottle gourd (lauki)","Spinach Leaves (Palak)","Cucumber","Ginger","Cumin seeds","Black Salt","Lemon","Water"],"total_time_mins":10,"nutrients":{"kcal":48,"fat_g":0.7,"saturated_fat_g":0.1,"carbs_g":9.8,"sugars_g":1.8,"fiber_g":2.7,"protein_g":3.4,"salt_g":1.1}}
 ```
 
 **Ways it should not work** (each returns an error and changes nothing):
@@ -305,6 +305,9 @@ Did not use AI in creation of code. Used AI (Claude Opus 5.5) only to help write
 * "Fix the Checkstyle errors in my test files (missing Javadoc comments on fields, a line longer than 80 characters)."
 * "Add unit tests for the uncovered branches in my client registration and find-recipe code (null or blank names, a missing request body, vegan and vegetarian diet edge cases, empty ingredient lists)."
 * "Document POST /v1/clients and POST /v1/clients/{client_id}/recipes in the README: inputs, output, side effects, status codes, call order and an example scenario."
+* "Write a Python script that maps each recipe ingredient to a USDA FoodData Central food and a standard portion, and saves the nutrition values to a JSON file the service can read."
+
+Also used AI to write the Python script that copies the ingredient nutrition data from the USDA FoodData Central dataset (`MealPlanningService/scripts/build_ingredient_nutrients.py`).
 
 Token usage (Claude Opus 5.5): about 77K output tokens and 17.1M input tokens, mostly cached context re-read on each turn.
 

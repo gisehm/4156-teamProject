@@ -30,7 +30,11 @@ class FoodDataCentralClientTests {
       + "{\"nutrientNumber\":\"208\",\"value\":321},"
       + "{\"nutrientNumber\":\"203\",\"value\":21.4},"
       + "{\"nutrientNumber\":\"204\",\"value\":25},"
-      + "{\"nutrientNumber\":\"205\",\"value\":3.6}]}]}";
+      + "{\"nutrientNumber\":\"205\",\"value\":3.6},"
+      + "{\"nutrientNumber\":\"606\",\"value\":15.8},"
+      + "{\"nutrientNumber\":\"269\",\"value\":2.1},"
+      + "{\"nutrientNumber\":\"291\",\"value\":0},"
+      + "{\"nutrientNumber\":\"307\",\"value\":18}]}]}";
 
   /** Local server standing in for the USDA API. */
   private HttpServer server;
@@ -81,6 +85,10 @@ class FoodDataCentralClientTests {
     assertEquals(new BigDecimal("21.4"), result.proteinG());
     assertEquals(new BigDecimal("25"), result.fatG());
     assertEquals(new BigDecimal("3.6"), result.carbsG());
+    assertEquals(new BigDecimal("15.8"), result.saturatedFatG());
+    assertEquals(new BigDecimal("2.1"), result.sugarsG());
+    assertEquals(new BigDecimal("0"), result.fiberG());
+    assertEquals(new BigDecimal("18"), result.sodiumMg());
   }
 
   @Test
@@ -105,6 +113,10 @@ class FoodDataCentralClientTests {
     assertEquals(BigDecimal.ZERO, result.proteinG());
     assertEquals(BigDecimal.ZERO, result.fatG());
     assertEquals(BigDecimal.ZERO, result.carbsG());
+    assertEquals(BigDecimal.ZERO, result.saturatedFatG());
+    assertEquals(BigDecimal.ZERO, result.sugarsG());
+    assertEquals(BigDecimal.ZERO, result.fiberG());
+    assertEquals(BigDecimal.ZERO, result.sodiumMg());
   }
 
   @Test

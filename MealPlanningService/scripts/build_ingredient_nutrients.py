@@ -28,8 +28,8 @@ OUTPUT = ROOT / "src/main/resources/data/ingredient_nutrients.json"
 
 # Grams of an ingredient in one serving, by kind of ingredient.
 PORTIONS = {
-    "none": 0,        # water, salt, leavening, colours: no meaningful energy
-    "pinch": 1,       # ground spices, seeds used as tempering, dried herbs
+    "none": 0,        # water, leavening, colours: nothing meaningful
+    "pinch": 1,       # salt, ground spices, tempering seeds, dried herbs
     "herb": 5,        # fresh herbs, garlic, ginger, chillies, lemon juice
     "condiment": 10,  # sauces, vinegars, pastes, sweeteners, extracts
     "fat": 10,        # oils, butter, ghee (about 2 teaspoons)
@@ -52,8 +52,10 @@ RULES = [
      r"|rose petals|kewra|essence|agar agar|red wine|white wine|tea bags?"
      r"|toothpicks|gond|edible gum)\b",
      "Beverages, water, tap, drinking", "none"),
-    (r"\b(salt|eno|fruit salt|baking soda|cooking soda)\b",
-     "Salt, table", "none"),
+    (r"\b(eno|fruit salt)\b", "Salt, table", "none"),
+    (r"\b(baking soda|cooking soda)\b", "Leavening agents, baking soda",
+     "none"),
+    (r"\bsalt\b", "Salt, table", "pinch"),
     (r"\bbaking powder\b", "Leavening agents, baking powder, double-acting,"
      " sodium aluminum sulfate", "none"),
 
@@ -426,6 +428,12 @@ RULES = [
 ]
 
 
+# USDA nutrient numbers: energy (kcal), protein, total fat, carbohydrate,
+# saturated fat, total sugars, dietary fiber and sodium (mg). A value USDA
+# does not report for a food is saved as 0.
+NUTRIENTS = ("208", "203", "204", "205", "606", "269", "291", "307")
+
+
 def load_usda(path):
     """Returns SR Legacy foods with energy, as description -> values."""
     foods = json.loads(Path(path).read_text())["SRLegacyFoods"]
@@ -434,7 +442,7 @@ def load_usda(path):
         values = {}
         for item in food["foodNutrients"]:
             number = item.get("nutrient", {}).get("number")
-            if number in ("208", "203", "204", "205") and "amount" in item:
+            if number in NUTRIENTS and "amount" in item:
                 values[number] = item["amount"]
         if "208" in values:
             table[food["description"]] = {
@@ -443,6 +451,10 @@ def load_usda(path):
                 "protein_g": values.get("203", 0),
                 "fat_g": values.get("204", 0),
                 "carbs_g": values.get("205", 0),
+                "saturated_fat_g": values.get("606", 0),
+                "sugars_g": values.get("269", 0),
+                "fiber_g": values.get("291", 0),
+                "sodium_mg": values.get("307", 0),
             }
     return table
 
@@ -492,6 +504,10 @@ def main():
             "protein_g_per_100g": food["protein_g"],
             "fat_g_per_100g": food["fat_g"],
             "carbs_g_per_100g": food["carbs_g"],
+            "saturated_fat_g_per_100g": food["saturated_fat_g"],
+            "sugars_g_per_100g": food["sugars_g"],
+            "fiber_g_per_100g": food["fiber_g"],
+            "sodium_mg_per_100g": food["sodium_mg"],
         }
 
     OUTPUT.write_text(json.dumps({
