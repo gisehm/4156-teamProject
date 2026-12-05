@@ -5,6 +5,7 @@ import com.coms4156.mealplanningservice.model.Client;
 import com.coms4156.mealplanningservice.model.ClientLibrary;
 import com.coms4156.mealplanningservice.model.FindRecipeRequest;
 import com.coms4156.mealplanningservice.model.MealPlan;
+import com.coms4156.mealplanningservice.model.Nutrients;
 import com.coms4156.mealplanningservice.mealplan.MealType;
 import com.coms4156.mealplanningservice.mealplan.PlannedDay;
 import com.coms4156.mealplanningservice.mealplan.PlanningRecipe;
@@ -18,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Service for Meal Planning business logic. */
@@ -42,13 +44,39 @@ public class MealPlanningService {
   /** The storage service. */
   private final StorageService storageService;
 
+  /** Estimates the nutrition of catalog recipes. */
+  private final NutritionService nutritionService;
+
   /**
-   * Constructs the service.
+   * Constructs the service with nutrition from the saved USDA table only.
    *
    * @param storageService the storage service
    */
   public MealPlanningService(final StorageService storageService) {
+    this(storageService, NutritionService.withSavedTableOnly());
+  }
+
+  /**
+   * Constructs the service.
+   *
+   * @param storageService   the storage service
+   * @param nutritionService estimates the nutrition of catalog recipes
+   */
+  @Autowired
+  public MealPlanningService(final StorageService storageService,
+      final NutritionService nutritionService) {
     this.storageService = storageService;
+    this.nutritionService = nutritionService;
+  }
+
+  /**
+   * Estimates the nutrition of one serving of a catalog recipe.
+   *
+   * @param recipe the catalog recipe
+   * @return the estimated kcal, protein, fat and carbohydrate
+   */
+  public Nutrients nutritionFor(final CatalogRecipe recipe) {
+    return nutritionService.nutritionFor(recipe);
   }
 
   /**
@@ -282,11 +310,12 @@ public class MealPlanningService {
    * Finds the catalog recipe that best matches the given constraints.
    *
    * A candidate must match the meal type (ignoring case), take at most
-   * max_prep_time_mins, contain none of the allergens and satisfy every
-   * diet. Recipes with a missing (zero) total time are skipped. Among the
-   * candidates, the one with the shortest total time wins, with the recipe
-   * ID as a tie-break. max_calories is validated but not enforced until
-   * nutrition data is available.
+   * max_prep_time_mins, contain none of the allergens, have an estimated
+   * energy of at most max_calories per serving and satisfy every diet.
+   * Recipes with a missing (zero) total time are skipped. Among the
+   * candidates, the one with the shortest total time wins; ties go to the
+   * recipe whose calories are closest to max_calories, then to the lowest
+   * recipe ID. Calories are estimates (see NutritionService).
    *
    * @param request the recipe constraints
    * @return the best matching recipe, or empty if no recipe matches
@@ -298,6 +327,7 @@ public class MealPlanningService {
     validateFindRecipeRequest(request);
     String mealType = request.getMealType().trim();
     Integer maxPrepTimeMins = request.getMaxPrepTimeMins();
+    Integer maxCalories = request.getMaxCalories();
     List<String> diets = valueOrEmpty(request.getDietTypes());
     List<String> allergens = valueOrEmpty(request.getAllergens());
 
@@ -308,9 +338,35 @@ public class MealPlanningService {
             || recipe.getTotalTimeMins() <= maxPrepTimeMins)
         .filter(recipe -> AllergenChecker.isFreeOf(recipe.ingredientList(),
             allergens))
-        .filter(recipe -> DietChecker.satisfiesAll(recipe, diets))
-        .min(Comparator.comparingInt(CatalogRecipe::getTotalTimeMins)
-            .thenComparing(CatalogRecipe::getId));
+        .map(recipe -> new Candidate(recipe, nutritionFor(recipe)))
+        .filter(candidate -> maxCalories == null
+            || candidate.kcal() <= maxCalories)
+        .filter(candidate -> DietChecker.satisfiesAll(
+            candidate.recipe(), candidate.nutrients(), diets))
+        .min(Comparator
+            .comparingInt((Candidate c) -> c.recipe().getTotalTimeMins())
+            .thenComparingDouble(c -> maxCalories == null
+                ? 0 : maxCalories - c.kcal())
+            .thenComparing(c -> c.recipe().getId()))
+        .map(Candidate::recipe);
+  }
+
+  /**
+   * A catalog recipe with its estimated nutrition.
+   *
+   * @param recipe    the catalog recipe
+   * @param nutrients the recipe's estimated nutrition
+   */
+  private record Candidate(CatalogRecipe recipe, Nutrients nutrients) {
+
+    /**
+     * Returns the estimated kilocalories.
+     *
+     * @return the kilocalories
+     */
+    double kcal() {
+      return nutrients.kcal().doubleValue();
+    }
   }
 
   /**
