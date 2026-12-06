@@ -249,8 +249,8 @@ public final class ApiController {
           .body(Map.of("error", "this API key cannot access that client"));
     }
     if (request == null) {
-      return ResponseEntity.badRequest()
-          .body(Map.of("error", "request and recipe preferences are required"));
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+          .body(Map.of("error", "valid request required"));
     }
 
     try {
@@ -263,10 +263,10 @@ public final class ApiController {
       }
       return ResponseEntity.ok(mealplan);
     } catch (IllegalArgumentException e) {
-      return ResponseEntity.badRequest()
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST)
           .body(Map.of("error", e.getMessage()));
     } catch (NoSuchElementException e) {
-      return ResponseEntity.unprocessableContent()
+      return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
           .body(Map.of("error", e.getMessage()));
     }
   }
