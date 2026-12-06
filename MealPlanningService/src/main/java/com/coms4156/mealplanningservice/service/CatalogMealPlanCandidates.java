@@ -72,8 +72,7 @@ public final class CatalogMealPlanCandidates implements MealPlanCandidates {
               BigDecimal.valueOf(request.maxCalories())) <= 0
           && DietChecker.satisfiesAll(
               recipe, nutrients, request.dietTypes())) {
-        eligible.add(new PlanningRecipe(recipe.getId(), type,
-            nutrients.kcal(), recipe.getTotalTimeMins()));
+        eligible.add(PlanningRecipe.fromCatalog(recipe, type, nutrients));
       }
     }
     return List.copyOf(eligible);

@@ -40,7 +40,9 @@ Success returns **201** with the shared model's fields: `id`, `clientId`,
 These are also the stored and GET response fields. `schedule` is the existing
 `List<PlannedDay>`, preserving compatibility with the existing GET controller.
 Each meal retains its real catalog `sourceRecipeId`, supported meal type,
-estimated calories and total preparation time.
+estimated calories and total preparation time, plus the recipe's `name`,
+`url`, `ingredients` and estimated `nutrients`. Synthetic
+`mealplan-demo` fixtures have no catalog details, so they leave those out.
 
 ## Candidates, nutrition and scheduling
 

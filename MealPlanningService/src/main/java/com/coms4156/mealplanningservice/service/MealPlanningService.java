@@ -295,7 +295,8 @@ public class MealPlanningService {
     }
 
     // calculate calories
-    BigDecimal newRecCal = nutritionFor(newRecipe).kcal();
+    Nutrients newRecNutrients = nutritionFor(newRecipe);
+    BigDecimal newRecCal = newRecNutrients.kcal();
 
     PlannedDay newRecDay = origSchedule.get(dayIndex);
     BigDecimal newCals = newRecCal;
@@ -353,9 +354,8 @@ public class MealPlanningService {
     }
 
     // establishing new recipe
-    PlanningRecipe newPlannedRecipe = new PlanningRecipe(newRecipe.getId(),
-        req.getMealtype(), newRecCal,
-        newRecipe.getTotalTimeMins());
+    PlanningRecipe newPlannedRecipe = PlanningRecipe.fromCatalog(newRecipe,
+        req.getMealtype(), newRecNutrients);
     List<PlannedDay> schedule = mealplan.getSchedule();
     PlannedDay schedDay = schedule.get(dayIndex);
     PlannedDay updatedDay;
