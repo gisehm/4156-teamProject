@@ -193,7 +193,12 @@ Click on the latest job on the top under "X workflow runs" then Click 'build' un
 ## AI Usage
 
 ### Nooraan Faizah
-Used Claude for code explanation and demo prep
+Did not use AI in creating most of the features and main code files. Used AI (Claude Code with Claude Sonnet 5.5 and Claude Opus 5.5) only to write a few unit tests and part of README documentation. Used AI to assist with the Postman collection for the first iteration demo. Example prompts (simplfified):
+
+* "Write a Postman collection that tests our client, meal plan and recipe endpoints, including the success and error cases."
+* "Fix the Checkstyle errors in my test files (missing Javadoc comments on fields)."
+  
+Token usage (Claude Sonnet 5.5 and Claude Opus 5.5): about 75K output tokens and 13M input tokens, mostly cached context re-read on each turn.
 
 ### Yerzhan Abeyev
 
