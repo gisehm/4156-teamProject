@@ -1,10 +1,12 @@
 package com.coms4156.mealplanningservice;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.coms4156.mealplanningservice.controller.MealPlanPostController;
+import com.coms4156.mealplanningservice.service.CatalogMealPlanCandidates;
 import com.coms4156.mealplanningservice.service.LocalMealPlanCandidates;
 import com.coms4156.mealplanningservice.service.MealPlanPostService;
 import org.junit.jupiter.api.Test;
@@ -16,7 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-/** Verifies ordinary local startup does not expose the synthetic POST. */
+/** Verifies ordinary startup exposes POST backed by the real catalog. */
 @SpringBootTest
 @ActiveProfiles({"test", "local"})
 @Import(TestConfig.class)
@@ -27,11 +29,13 @@ class MealPlanPostProfileTest {
   private WebApplicationContext context;
 
   @Test
-  void postAndSyntheticBeansAreAbsentWithoutTheLocalDemoProfiles()
+  void realPostIsPresentWithoutTheLocalDemoProfiles()
       throws Exception {
     assertTrue(context.getBeansOfType(LocalMealPlanCandidates.class).isEmpty());
-    assertTrue(context.getBeansOfType(MealPlanPostService.class).isEmpty());
-    assertTrue(context.getBeansOfType(MealPlanPostController.class).isEmpty());
+    assertFalse(context.getBeansOfType(CatalogMealPlanCandidates.class)
+        .isEmpty());
+    assertFalse(context.getBeansOfType(MealPlanPostService.class).isEmpty());
+    assertFalse(context.getBeansOfType(MealPlanPostController.class).isEmpty());
 
     MockMvcBuilders.webAppContextSetup(context).build()
         .perform(post("/v1/clients/client-1/mealplan")
@@ -39,6 +43,6 @@ class MealPlanPostProfileTest {
             .content("""
                 {"time_frame":"day","max_calories":1800,"max_prep_time_mins":30}
                 """))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isUnauthorized());
   }
 }

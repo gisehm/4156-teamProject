@@ -95,9 +95,6 @@
                             </limits>
                         </rule>
                     </rules>
-					<excludes>
-						<exclude>**/GcsStorageService.class</exclude>
-					</excludes>
 				</configuration>
 				<executions>
 					<execution>

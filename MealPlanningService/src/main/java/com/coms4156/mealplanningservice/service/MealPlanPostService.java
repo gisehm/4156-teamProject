@@ -12,12 +12,10 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
-/** Creates shared saved plans from the explicitly local demo candidates. */
+/** Generates complete plans before saving their library and shared model. */
 @Service
-@Profile("local & mealplan-demo")
 public final class MealPlanPostService {
 
   /** The same storage filename used by the team's GET implementation. */
@@ -26,8 +24,8 @@ public final class MealPlanPostService {
   /** Shared storage abstraction; local and test storage use the same format. */
   private final StorageService storage;
 
-  /** Synthetic candidates and their preset eligibility metadata. */
-  private final LocalMealPlanCandidates candidates;
+  /** Profile-selected catalog or explicit synthetic demo candidates. */
+  private final MealPlanCandidates candidates;
 
   /** The existing scheduling algorithm. */
   private final MealPlanGenerator generator = new MealPlanGenerator();
@@ -37,23 +35,24 @@ public final class MealPlanPostService {
       .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
   /**
-   * Connects the local demo inputs to the team's storage abstraction.
+   * Connects eligible recipes to the team's storage abstraction.
    *
    * @param storage    shared storage
-   * @param candidates explicit local fixtures
+   * @param candidates the selected recipe source
    */
   public MealPlanPostService(
       final StorageService storage,
-      final LocalMealPlanCandidates candidates) {
+      final MealPlanCandidates candidates) {
     this.storage = storage;
     this.candidates = candidates;
   }
 
   /**
-   * Generates a complete schedule, then appends one shared MealPlan.
+   * Generates a complete schedule, then caches IDs and saves the plan.
    *
    * Synchronization prevents lost appends within this service instance.
-   * This is not a database transaction or a multi-instance storage lock.
+   * These JSON files are not a transaction or a multi-instance lock.
+   * A failed plan write can leave valid recipe IDs in the client's cache.
    *
    * @param clientId authenticated owning client
    * @param request  validated constraints
@@ -83,6 +82,7 @@ public final class MealPlanPostService {
     }
     List<MealPlan> plans = new ArrayList<>(previous);
     plans.add(plan);
+    candidates.rememberSelected(clientId, schedule);
     storage.writeFile(PLANS_FILE,
         mapper.writerWithDefaultPrettyPrinter().writeValueAsString(plans));
     return plan;

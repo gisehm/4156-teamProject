@@ -17,7 +17,7 @@ import java.util.Set;
  * This class only schedules candidates that the caller has already checked
  * for client access, diet, allergens, and preparation-time limits. It performs
  * no database writes or external API calls. The caller must generate the entire
- * schedule before saving recipes and the plan in one transaction.
+ * schedule before saving the selected recipe references and the plan.
  */
 public final class MealPlanGenerator {
   /** Minimum fraction of the daily calorie cap that a day must provide. */
@@ -132,6 +132,10 @@ public final class MealPlanGenerator {
       final Set<String> blockedSourceIds,
       final BigDecimal minimumCalories,
       final BigDecimal maximumCalories) {
+    if (!canReachCalorieBand(recipesByType, blockedSourceIds,
+        minimumCalories, maximumCalories)) {
+      throw new UnfillableMealPlanException(day);
+    }
     for (PlanningRecipe breakfast : recipesByType.get(MealType.BREAKFAST)) {
       if (blockedSourceIds.contains(breakfast.sourceRecipeId())) {
         continue;
@@ -154,5 +158,42 @@ public final class MealPlanGenerator {
       }
     }
     throw new UnfillableMealPlanException(day);
+  }
+
+  /**
+   * Rejects impossible calorie bounds before traversing a large catalog.
+   *
+   * @param groups candidates grouped by meal type
+   * @param blocked recipes used in either of the preceding two days
+   * @param minimum the inclusive daily lower bound
+   * @param maximum the inclusive daily upper bound
+   * @return whether the candidate extremes overlap the required band
+   */
+  private boolean canReachCalorieBand(
+      final Map<MealType, List<PlanningRecipe>> groups,
+      final Set<String> blocked, final BigDecimal minimum,
+      final BigDecimal maximum) {
+    BigDecimal lowest = BigDecimal.ZERO;
+    BigDecimal highest = BigDecimal.ZERO;
+    for (MealType type : MealType.values()) {
+      BigDecimal slotMinimum = null;
+      BigDecimal slotMaximum = null;
+      for (PlanningRecipe recipe : groups.get(type)) {
+        if (!blocked.contains(recipe.sourceRecipeId())) {
+          BigDecimal calories = recipe.calories();
+          slotMinimum = slotMinimum == null
+              ? calories : slotMinimum.min(calories);
+          slotMaximum = slotMaximum == null
+              ? calories : slotMaximum.max(calories);
+        }
+      }
+      if (slotMinimum == null) {
+        return false;
+      }
+      lowest = lowest.add(slotMinimum);
+      highest = highest.add(slotMaximum);
+    }
+    return lowest.compareTo(maximum) <= 0
+        && highest.compareTo(minimum) >= 0;
   }
 }
