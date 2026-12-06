@@ -344,15 +344,24 @@ Click on the latest job on the top under "X workflow runs" then Click 'build' un
 ### Nooraan Faizah
 
 ### Yerzhan Abeyev
-Did not use AI in creating most of the features and main code files. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. Example prompts (simplified):
+Did not use AI in creating most of the features and main code files. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. In iteration 2 also used it to:
+* write additional partition and boundary test cases for my endpoints;
+* help add the rule that `POST /recipes` skips recipes already saved in the client's library;
+* add Postman requests that check the new behavior and the input boundaries.
+
+Example prompts (simplified):
 * "Fix the Checkstyle errors in my test files (missing Javadoc comments on fields, a line longer than 80 characters)."
 * "Add unit tests for the uncovered branches in my client registration and find-recipe code (null or blank names, a missing request body, vegan and vegetarian diet edge cases, empty ingredient lists)."
 * "Document POST /v1/clients and POST /v1/clients/{client_id}/recipes in the README: inputs, output, side effects, status codes, call order and an example scenario."
 * "Write a Python script that maps each recipe ingredient to a USDA FoodData Central food and a standard portion, and saves the nutrition values to a JSON file the service can read."
+* "Review the following assignment requirements and tell me what still needs to be done in my part to satisfy them in the README."
+* "Write a few additional test cases for valid and invalid equivalence partitions and boundary values of POST /v1/clients and POST /v1/clients/{client_id}/recipes."
+* "Help me make POST /v1/clients/{client_id}/recipes skip recipes the client has already saved to its library, without changing the save endpoint."
+* "Add Postman requests that check the new skip behavior and the boundaries of my endpoints, and run them with Newman like CI does."
 
 Also used AI to write the Python script that copies the ingredient nutrition data from the USDA FoodData Central dataset (`MealPlanningService/scripts/build_ingredient_nutrients.py`).
 
-Token usage (Claude Opus 5.5): about 77K output tokens and 17.1M input tokens, mostly cached context re-read on each turn.
+Token usage (Claude Opus 5.5): about 380K output tokens and 150M input tokens, mostly cached context re-read on each turn.
 
 ### Ashton Damond Lollis
 
