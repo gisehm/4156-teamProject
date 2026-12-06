@@ -280,10 +280,11 @@ Response (`200`):
 * Updates a client's mealplan by changing a recipe.
 * Upon Success: HTTP 200 Status Code is returned.
 * Upon Failure: 
-    * HTTP 400 Status Code is returned if request is null/empty.
+    * HTTP 400 Status Code is returned if the request is invalid.
     * HTTP 401 Status Code is returned if the API Key does not exist or is invalid.
     * HTTP 403 Status Code is returned if the client ID does not exist or is invalid.
-    * HTTP 404 Status Code is returned if the mealplan ID does not exist or is invalid, or if the request has an invalid or missing section.
+    * HTTP 404 Status Code is returned if the mealplan ID does not exist or is invalid.
+    * HTTP 422 Status Code is returned if update violates any mealplan constraints.
 
 ## Style Checking Report
 
