@@ -229,23 +229,22 @@ public class MealPlanningService {
    *
    * @param clientId   the client ID
    * @param mealplanId the mealplan ID
-   * @param request    the request including day, mealtype, and recipe id
+   * @param req        the request including day, mealtype, and recipe id
    * @return updated mealplan with one changed recipe
    * @throws IllegalArgumentException if the request is invalid
    * @throws NoSuchElementException   if the recipe constraints are violated
    * @throws IOException              if the catalog file cannot be read
    */
   public MealPlan updateMealplan(final String clientId, final String mealplanId,
-      final UpdateMealplanRequest request) throws IOException {
+      final UpdateMealplanRequest req) throws IOException {
 
     // ensuring inputs are valid
-    if (request == null || request.getDay() == null
-        || request.getMealtype() == null || request.getRecipeId() == null
-        || request.getRecipeId().isBlank()) {
+    if (req == null || req.getDay() == null
+        || req.getMealtype() == null || req.getRecipeId() == null
+        || req.getRecipeId().isBlank()) {
       throw new IllegalArgumentException(
           "valid day, meal type, recipe id, and recipe request are required");
     }
-
     // read list of mealplans
     List<MealPlan> mealplans = readList("mealplans.json",
         new TypeReference<>() {
@@ -257,7 +256,6 @@ public class MealPlanningService {
         .filter(plan -> plan.getId().equals(mealplanId))
         .findFirst()
         .orElse(null);
-
     if (mealplan == null) {
       return null;
     }
@@ -266,10 +264,9 @@ public class MealPlanningService {
     List<CatalogRecipe> recipes = readList("food_recipes.json",
         new TypeReference<>() {
         });
-
     // get new recipe
     CatalogRecipe newRecipe = recipes.stream()
-        .filter(recipe -> request.getRecipeId().equals(recipe.getId()))
+        .filter(recipe -> req.getRecipeId().equals(recipe.getId()))
         .findFirst().orElse(null);
 
     if (newRecipe == null) {
@@ -281,7 +278,7 @@ public class MealPlanningService {
     int dayIndex = -1;
     // ensure requested day exists in mealplan schedule
     for (int i = 0; i < origSchedule.size(); i++) {
-      if (origSchedule.get(i).day() == request.getDay()) {
+      if (origSchedule.get(i).day() == req.getDay()) {
         dayIndex = i;
         break;
       }
@@ -290,9 +287,8 @@ public class MealPlanningService {
     if (dayIndex == -1) {
       throw new IllegalArgumentException("chosen day isn't in this meal plan");
     }
-
     // ensure we're getting recipe to fit accurate mealtype
-    if (!request.getMealtype().name().equalsIgnoreCase(newRecipe.getCourse())) {
+    if (!req.getMealtype().name().equalsIgnoreCase(newRecipe.getCourse())) {
       throw new IllegalArgumentException("recipe meal types don't match");
     }
 
@@ -304,7 +300,7 @@ public class MealPlanningService {
 
     // going through each meal in a mealplan and adding cals
     for (PlanningRecipe origRec : newRecDay.meals()) {
-      if (origRec.mealType() != request.getMealtype()) {
+      if (origRec.mealType() != req.getMealtype()) {
         newCals = newCals.add(origRec.calories());
       }
     }
@@ -314,19 +310,16 @@ public class MealPlanningService {
         valueOrEmpty(mealplan.getAllergens()))) {
       throw new NoSuchElementException("recipe violates allergens constraint");
     }
-
     // diet constraint check
     if (!DietChecker.satisfiesAll(newRecipe,
         valueOrEmpty(mealplan.getDiet()))) {
       throw new NoSuchElementException("recipe violates diet constraint");
     }
-
     // maxpreptime constraint check
     if (newRecipe.getTotalTimeMins() > mealplan.getMaxPrepTimeMins()) {
       throw new NoSuchElementException(
           "recipe violates max prep time constraint");
     }
-
     // calories check
     BigDecimal maxDailyCalories = BigDecimal.valueOf(mealplan.getMaxCalories());
     if (newCals.compareTo(maxDailyCalories) > 0) {
@@ -346,11 +339,11 @@ public class MealPlanningService {
       // checking through recipes in this day
       for (PlanningRecipe origRec : dayToCheck.meals()) {
         // skip recipe we're replacing
-        if (i == dayIndex && origRec.mealType() == request.getMealtype()) {
+        if (i == dayIndex && origRec.mealType() == req.getMealtype()) {
           continue;
         }
         // check that new recipe id isn't repeated in that day
-        if (request.getRecipeId().equals(origRec.sourceRecipeId())) {
+        if (req.getRecipeId().equals(origRec.sourceRecipeId())) {
           throw new NoSuchElementException(
               "recipe violates 3-day no-repeat constraint");
         }
@@ -359,24 +352,24 @@ public class MealPlanningService {
 
     // establishing new recipe
     PlanningRecipe newPlannedRecipe = new PlanningRecipe(newRecipe.getId(),
-        request.getMealtype(), newRecCal,
+        req.getMealtype(), newRecCal,
         newRecipe.getTotalTimeMins());
     List<PlannedDay> schedule = mealplan.getSchedule();
     PlannedDay schedDay = schedule.get(dayIndex);
     PlannedDay updatedDay;
 
     // based on mealtype, determine how new planned day will look like
-    switch (request.getMealtype()) {
+    switch (req.getMealtype()) {
       case MealType.BREAKFAST:
-        updatedDay = new PlannedDay(request.getDay(), newPlannedRecipe,
+        updatedDay = new PlannedDay(req.getDay(), newPlannedRecipe,
             schedDay.lunch(), schedDay.dinner());
         break;
       case MealType.LUNCH:
-        updatedDay = new PlannedDay(request.getDay(), schedDay.breakfast(),
+        updatedDay = new PlannedDay(req.getDay(), schedDay.breakfast(),
             newPlannedRecipe, schedDay.dinner());
         break;
       case MealType.DINNER:
-        updatedDay = new PlannedDay(request.getDay(), schedDay.breakfast(),
+        updatedDay = new PlannedDay(req.getDay(), schedDay.breakfast(),
             schedDay.lunch(), newPlannedRecipe);
         break;
       default:
@@ -385,7 +378,6 @@ public class MealPlanningService {
 
     schedule.set(dayIndex, updatedDay);
     mealplan.setSchedule(schedule);
-
     writeList("mealplans.json", mealplans);
 
     return mealplan;
