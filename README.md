@@ -25,6 +25,20 @@ In order to build and use this service you must install the following (This guid
 
 The endpoints are listed below in the "API Endpoints" section, with brief descriptions of their parameters. For in-depth examples and system-level tests of them, see the section "Postman Test Documentation" below.
 
+## Running a Cloud based Instance
+
+Service can be deployed using Google Cloud Run. Here is what you need to do:
+- Service URL: https://meal-planning-service-441033941199.us-east1.run.app
+
+1. Before running, make sure your gcloud account is authenticated and the project ID is set by running the following:
+    1. `gcloud auth login` This should lead you to login
+    2. `gcloud config set project meal-planning-service-516517`
+2. Go to the MealPlanningService Directory
+    1. `cd MealPlanningService`
+3. Deploy to Cloud Run using Dockerfile.
+    1. `gcloud run deploy meal-planning-service --source . --region us-east1 --allow-unauthenticated`
+4. Enjoy!
+
 ## Running Tests
 
 The unit tests are located under the directory ```MealPlanningService/src/test/java/com/coms4156/mealplanningservice```.

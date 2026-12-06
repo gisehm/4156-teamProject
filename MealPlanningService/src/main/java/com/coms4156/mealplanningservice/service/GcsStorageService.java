@@ -61,7 +61,7 @@ public final class GcsStorageService implements StorageService {
         "clients.json",
         "food_recipes.json",
         "mealplans.json",
-        "libraries.json",
+        "libraries.json"
     };
     for (String fileName : files) {
       initializeFile(fileName);
