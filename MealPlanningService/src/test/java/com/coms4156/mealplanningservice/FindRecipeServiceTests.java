@@ -1,5 +1,6 @@
 package com.coms4156.mealplanningservice;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.coms4156.mealplanningservice.model.CatalogRecipe;
 import com.coms4156.mealplanningservice.model.FindRecipeRequest;
+import com.coms4156.mealplanningservice.service.AllergenChecker;
+import com.coms4156.mealplanningservice.service.DietChecker;
 import com.coms4156.mealplanningservice.service.MealPlanningService;
 import com.coms4156.mealplanningservice.service.StorageService;
 import java.io.IOException;
@@ -256,5 +259,84 @@ class FindRecipeServiceTests {
 
     assertThrows(IOException.class,
         () -> service.findRecipe("client-1", lunch(null, null)));
+  }
+
+  private String findLunchId(final Integer maxPrepTimeMins) throws Exception {
+    return service.findRecipe(new FindRecipeRequest(
+        "lunch", null, null, null, maxPrepTimeMins))
+        .map(CatalogRecipe::getId).orElse(null);
+  }
+
+  @Test
+  void findRecipeTrimsMealType() throws Exception {
+    when(storageService.readFile("food_recipes.json"))
+        .thenReturn(CATALOG_JSON);
+
+    assertEquals("L-peanut", service.findRecipe(new FindRecipeRequest(
+        "  lunch  ", null, null, null, null)).orElseThrow().getId());
+  }
+
+  @Test
+  void maxPrepTimeIncludesRecipesAtTheLimit() throws Exception {
+    when(storageService.readFile("food_recipes.json"))
+        .thenReturn(CATALOG_JSON);
+
+    // L-peanut takes exactly 10 minutes.
+    assertEquals("L-peanut", findLunchId(10));
+  }
+
+  @Test
+  void maxPrepTimeBelowEveryRecipeFindsNothing() throws Exception {
+    when(storageService.readFile("food_recipes.json"))
+        .thenReturn(CATALOG_JSON);
+
+    // One minute below the quickest lunch, and the smallest valid value.
+    assertEquals(null, findLunchId(9));
+    assertEquals(null, findLunchId(1));
+  }
+
+  @Test
+  void findRecipeRejectsZeroOrNegativePrepTimeAndNegativeCalories() {
+    for (FindRecipeRequest request : List.of(
+        new FindRecipeRequest("lunch", null, null, null, 0),
+        new FindRecipeRequest("lunch", null, null, null, -1),
+        new FindRecipeRequest("lunch", -1, null, null, null))) {
+      assertThrows(
+          IllegalArgumentException.class, () -> service.findRecipe(request));
+    }
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
+  void emptyDietAndAllergenListsDoNotFilter() throws Exception {
+    when(storageService.readFile("food_recipes.json"))
+        .thenReturn(CATALOG_JSON);
+
+    assertEquals("L-peanut", service.findRecipe(
+        lunch(List.of(), List.of())).orElseThrow().getId());
+  }
+
+  @Test
+  void dietAndAllergenTagsAreCaseSensitive() {
+    assertThrows(IllegalArgumentException.class,
+        () -> service.findRecipe(lunch(List.of("Vegetarian"), null)));
+    assertThrows(IllegalArgumentException.class,
+        () -> service.findRecipe(lunch(null, List.of("Peanuts"))));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
+  void everySupportedDietAndAllergenIsAccepted() throws Exception {
+    when(storageService.readFile("food_recipes.json"))
+        .thenReturn(CATALOG_JSON);
+
+    for (String diet : DietChecker.supportedDiets()) {
+      assertDoesNotThrow(
+          () -> service.findRecipe(lunch(List.of(diet), null)), diet);
+    }
+    for (String allergen : AllergenChecker.supportedAllergens()) {
+      assertDoesNotThrow(
+          () -> service.findRecipe(lunch(null, List.of(allergen))), allergen);
+    }
   }
 }

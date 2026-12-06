@@ -3,6 +3,7 @@ package com.coms4156.mealplanningservice;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -151,6 +152,32 @@ class FindRecipeControllerTests {
             .content(BODY))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.error").exists());
+  }
+
+  @Test
+  void findRecipeReturns401ForUnknownKey() throws Exception {
+    when(mealPlanningService.authenticate("unknown"))
+        .thenReturn(Optional.empty());
+
+    mockMvc.perform(post("/v1/clients/client-1/recipes")
+            .header("X-API-Key", "unknown")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(BODY))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.error")
+            .value("a valid X-API-Key header is required"));
+  }
+
+  @Test
+  void findRecipeReturns400WhenJsonMalformed() throws Exception {
+    // Spring rejects the body before the controller checks the API key.
+    mockMvc.perform(post("/v1/clients/client-1/recipes")
+            .header("X-API-Key", "key-1")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"meal_type\":"))
+        .andExpect(status().isBadRequest());
+
+    verify(mealPlanningService, never()).findRecipe(any(), any());
   }
 
   @Test

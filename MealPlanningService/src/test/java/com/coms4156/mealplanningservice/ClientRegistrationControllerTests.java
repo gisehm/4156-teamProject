@@ -111,6 +111,20 @@ class ClientRegistrationControllerTests {
   }
 
   @Test
+  void registerClientReturns400WhenNameEmptyOrNull() throws Exception {
+    for (String body : new String[] {"{\"name\":\"\"}", "{\"name\":null}"}) {
+      mockMvc.perform(post("/v1/clients")
+              .contentType(MediaType.APPLICATION_JSON)
+              .content(body))
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.error")
+              .value("name is required and must not be blank"));
+    }
+
+    verifyNoInteractions(mealPlanningService);
+  }
+
+  @Test
   void registerClientReturns400WhenJsonMalformed() throws Exception {
     mockMvc.perform(post("/v1/clients")
             .contentType(MediaType.APPLICATION_JSON)
