@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import java.time.DayOfWeek;
 import java.nio.file.Files;
@@ -50,21 +51,47 @@ class MealPlanningServiceUnitTests {
                 + "\"description\":\"info\",\"course\":\"Breakfast\","
                 + "\"diet\":\"Vegetarian\",\"total_time\":30,"
                 + "\"ingredients\":\"Onions|Ginger|Garlic\","
-                + "\"instructions\":\"steps\"}, {\"id\":\"recipe-2\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-allergen\","
+                + "\"name\":\"name-1\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Breakfast\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic|Peanuts\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-2\","
                 + "\"name\":\"name-2\",\"url\":\"food.com\","
                 + "\"description\":\"info\",\"course\":\"Lunch\","
                 + "\"diet\":\"Vegetarian\",\"total_time\":30,"
                 + "\"ingredients\":\"Onions|Ginger|Garlic\","
-                + "\"instructions\":\"steps\"},{\"id\":\"recipe-3\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-diet\","
+                + "\"name\":\"name-2\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Lunch\","
+                + "\"diet\":\"\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic|Chicken\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-3\","
                 + "\"name\":\"name-3\",\"url\":\"food.com\","
                 + "\"description\":\"info\",\"course\":\"Dinner\","
                 + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-calories\","
+                + "\"name\":\"name-3\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Dinner\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Chicken|Chicken|Chicken|Chicken|Chicken\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-maxtime\","
+                + "\"name\":\"name-3\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Dinner\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":50,"
                 + "\"ingredients\":\"Onions|Ginger|Garlic\","
                 + "\"instructions\":\"steps\"}]");
         Files.writeString(
             tempDir.resolve("mealplans.json"),
             "[{\"id\":\"plan-1\",\"clientId\":\"client-1\","
-                + "\"timeFrame\":\"week\", \"diet\":[\"Vegetarian\"],"
+                + "\"timeFrame\":\"week\", \"diet\":[\"vegetarian\"],"
                 + "\"allergens\":[\"peanuts\"],\"maxCalories\":1800,"
                 + "\"maxPrepTimeMins\":40,\"schedule\":[{\"day\":\"MONDAY\","
                 + "\"breakfast\":{\"sourceRecipeId\":\"recipe-4\","
@@ -112,11 +139,11 @@ class MealPlanningServiceUnitTests {
                 request1);
 
         assertEquals("recipe-1", mealplan1.getSchedule()
-                .get(request1.getDayIndex()).breakfast().sourceRecipeId());
+                .get(0).breakfast().sourceRecipeId());
         assertEquals(MealType.BREAKFAST, mealplan1.getSchedule()
-                .get(request1.getDayIndex()).breakfast().mealType());
+                .get(0).breakfast().mealType());
         assertEquals(30, mealplan1.getSchedule()
-                .get(request1.getDayIndex()).breakfast().totalTimeMinutes());
+                .get(0).breakfast().totalTimeMinutes());
 
         // successfully replace lunch recipe in a mealplan
         UpdateMealplanRequest request2 = new UpdateMealplanRequest(
@@ -126,10 +153,10 @@ class MealPlanningServiceUnitTests {
                 request2);
 
         assertEquals("recipe-2", mealplan2.getSchedule()
-                .get(request2.getDayIndex()).lunch().sourceRecipeId());
+                .get(0).lunch().sourceRecipeId());
         assertEquals(MealType.LUNCH, mealplan2.getSchedule()
-                .get(request2.getDayIndex()).lunch().mealType());
-        assertEquals(30, mealplan2.getSchedule().get(request2.getDayIndex())
+                .get(0).lunch().mealType());
+        assertEquals(30, mealplan2.getSchedule().get(0)
                 .lunch().totalTimeMinutes());
 
         // successfully replace dinner recipe in a mealplan
@@ -140,10 +167,10 @@ class MealPlanningServiceUnitTests {
                 request3);
 
         assertEquals("recipe-3", mealplan3.getSchedule()
-                .get(request3.getDayIndex()).dinner().sourceRecipeId());
+                .get(0).dinner().sourceRecipeId());
         assertEquals(MealType.DINNER, mealplan3.getSchedule()
-                .get(request3.getDayIndex()).dinner().mealType());
-        assertEquals(30, mealplan3.getSchedule().get(request3.getDayIndex())
+                .get(0).dinner().mealType());
+        assertEquals(30, mealplan3.getSchedule().get(0)
                 .dinner().totalTimeMinutes());
 
         // invalid client id, valid mealplan id, and valid request
@@ -158,19 +185,58 @@ class MealPlanningServiceUnitTests {
 
         assertNull(mealplan5);
 
-        // valid ids and invalid request (invalid recipe ID)
+        // valid ids and invalid request (blank recipe ID)
         UpdateMealplanRequest request4 = new UpdateMealplanRequest(
-                DayOfWeek.MONDAY, MealType.LUNCH, "invalid");
+                DayOfWeek.MONDAY, MealType.LUNCH, " ");
 
-        MealPlan mealplan6 = service.updateMealplan("client-1", "plan-1",
-                request4);
-
-        assertNull(mealplan6);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateMealplan("client-1", "plan-1", request4));
 
         // valid client id, valid mealplan id, and null request
-        MealPlan mealplan7 = service.updateMealplan("client-1", "plan-1", null);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateMealplan("client-1", "plan-1", null));
 
-        assertNull(mealplan7);
+        // allergen constraint
+        UpdateMealplanRequest request5 = new UpdateMealplanRequest(
+                DayOfWeek.MONDAY, MealType.BREAKFAST, "recipe-allergen");
+        
+        assertThrows(NoSuchElementException.class,
+                () -> service.updateMealplan("client-1", "plan-1", request5));
+
+        // diet constraint
+        UpdateMealplanRequest request6 = new UpdateMealplanRequest(
+                DayOfWeek.MONDAY, MealType.LUNCH, "recipe-diet");
+        
+        assertThrows(NoSuchElementException.class,
+                () -> service.updateMealplan("client-1", "plan-1", request6));
+
+        // max prep time constraint
+        UpdateMealplanRequest request7 = new UpdateMealplanRequest(
+                DayOfWeek.MONDAY, MealType.DINNER, "recipe-maxtime");
+
+         assertThrows(NoSuchElementException.class,
+                () -> service.updateMealplan("client-1", "plan-1", request7));
+
+        // calories constraint
+        UpdateMealplanRequest request8 = new UpdateMealplanRequest(
+                DayOfWeek.MONDAY, MealType.DINNER, "recipe-calories");
+        
+        assertThrows(NoSuchElementException.class,
+                () -> service.updateMealplan("client-1", "plan-1", request8));
+
+        // changing recipe of non-existent day in mealplan
+        UpdateMealplanRequest request9 = new UpdateMealplanRequest(
+                DayOfWeek.TUESDAY, MealType.DINNER, "recipe-3");
+        
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateMealplan("client-1", "plan-1", request9));
+
+        // changing recipe with mismatch meal type
+        UpdateMealplanRequest request10 = new UpdateMealplanRequest(
+                DayOfWeek.MONDAY, MealType.BREAKFAST, "recipe-2");
+        
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateMealplan("client-1", "plan-1", request10));
     }
 
     @Test
