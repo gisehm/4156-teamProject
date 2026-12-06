@@ -42,8 +42,8 @@ Specific Tests confirming proper returning of HTTP status codes and content type
 
 The collection is `MealPlanningService/postman/MealPlanningService.postman_collection.json`. It registers two clients, then checks the success, 400, 401, 403, 404 and 409 responses of the client, meal plan and recipe endpoints, with assertions on each status code and, for errors, the message. The requests depend on each other (client A and B, then the plan), so run them in order.
 
-1. Start the service with the demo profile, which POST /mealplan needs, and a private data folder containing `clients.json` and `mealplans.json` (each just `[]`) so the committed seed data is not changed:
-   `java -jar target/MealPlanningService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local,mealplan-demo --storage.local-directory=/absolute/path/to/private-data --server.address=127.0.0.1 --server.port=8080`
+1. Start the service with the `local` profile and a private data folder containing `clients.json`, `mealplans.json` and `libraries.json` (each initially `[]`), plus a copy of the bundled `food_recipes.json`, so the committed seed data is not changed:
+   `java -jar target/MealPlanningService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --storage.local-directory=/absolute/path/to/private-data --server.address=127.0.0.1 --server.port=8080`
 2. Import the collection into Postman and run it with the Collection Runner, or from the command line: `newman run MealPlanningService/postman/MealPlanningService.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080`
 
 ## API Endpoints
@@ -168,15 +168,19 @@ Response (`200`, description shortened):
 | `{"meal_type":"lunch","diet_type":["keto"]}` | 400 `{"error":"unsupported diet_type: keto"}` | Only the listed tags are supported (they are case-sensitive) |
 | `{"meal_type":"brunch"}` | 404 `{"error":"no recipe matches the constraints"}` | No catalog recipe has that meal type |
 
-### POST /v1/clients/{client_id}/mealplan (local fixture integration)
+### POST /v1/clients/{client_id}/mealplan
 
-With both `local` and `mealplan-demo` profiles active, POST creates a plan
-using synthetic recipes and saves the shared `MealPlan` to `mealplans.json`.
-The returned `id` can be passed directly to GET below. The request uses
+POST creates a day or week from the real recipe catalog and the shared
+standard-portion nutrition estimates. It uses local files under `local`,
+or the configured GCS bucket under `cloud`. The request uses
 `time_frame`, `max_calories`, `diet_type`, `allergens`, and
 `max_prep_time_mins`; the response uses the shared model's camelCase fields.
-See [local POST setup, contract, and limitations](MealPlanningService/docs/mealplan-post-local.md).
-This does not yet implement real catalog nutrition or client-library recipes.
+After generating the full schedule, it caches selected catalog IDs in the
+client's `libraries.json` entry and appends the shared `MealPlan` to
+`mealplans.json`. The returned `id` can be passed directly to GET below.
+Explicit `local,mealplan-demo` still selects the synthetic fixture provider.
+See [POST setup, contract, and limitations](MealPlanningService/docs/mealplan-post-local.md),
+including estimated nutrition, 422 behavior and the JSON storage limits.
 
 ### GET /v1/clients/{client_id}/mealplan/{mealplan_id}
 
@@ -217,7 +221,7 @@ Each meal holds `sourceRecipeId`, `mealType`, `calories` and `totalTimeMinutes`.
 | 404 | The client has no meal plan with that ID. Another client's plan also returns 404, so plan IDs cannot be probed |
 | 500 | A storage file could not be read |
 
-**Call order**: register the client first (`POST /v1/clients` returns its `client_id` and `api_key`). In the local fixture integration above, POST then creates the plan. Other profiles require an existing plan in `mealplans.json` (a list of meal plans, empty by default).
+**Call order**: register the client first (`POST /v1/clients` returns its `client_id` and `api_key`). POST then creates the plan in the shared `mealplans.json` array, locally or in GCS.
 
 **Example scenario**
 

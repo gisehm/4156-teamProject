@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @Profile("local & mealplan-demo")
-public final class LocalMealPlanCandidates {
+public final class LocalMealPlanCandidates implements MealPlanCandidates {
 
   /** Diets assigned to the synthetic plant-based fixtures. */
   private static final Set<String> PLANT_DIETS = Set.of(
@@ -32,6 +32,7 @@ public final class LocalMealPlanCandidates {
    * @param request validated restrictions
    * @return eligible recipes; no client library or catalog is loaded
    */
+  @Override
   public List<PlanningRecipe> findEligible(
       final CreateMealPlanRequest request) {
     List<PlanningRecipe> eligible = new ArrayList<>();
