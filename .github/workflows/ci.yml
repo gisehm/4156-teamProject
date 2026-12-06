@@ -34,9 +34,48 @@ jobs:
       run: mvn checkstyle:checkstyle
       working-directory: ./MealPlanningService
     - name: Run Postman tests
+      timeout-minutes: 2
+      shell: bash
+      env:
+        SPRING_PROFILES_ACTIVE: local
+        STORAGE_LOCAL_DIRECTORY: ${{ runner.temp }}/mealplan-postman-data
+        SERVER_ADDRESS: 127.0.0.1
+        SERVER_PORT: "8080"
+        USDA_API_KEY: ""
       run: |
-        java -jar target/*.jar
+        mkdir -p "$STORAGE_LOCAL_DIRECTORY"
+        for seed_file in clients mealplans libraries; do
+          printf '[]\n' > "$STORAGE_LOCAL_DIRECTORY/$seed_file.json"
+        done
+        cp src/main/resources/data/food_recipes.json "$STORAGE_LOCAL_DIRECTORY/food_recipes.json"
+
+        server_log="$PWD/target/postman-server.log"
+        java -jar target/*.jar > "$server_log" 2>&1 &
+        server_pid=$!
+        trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+
+        ready=false
+        deadline=$((SECONDS + 30))
+        while [ "$SECONDS" -lt "$deadline" ]; do
+          if ! kill -0 "$server_pid" 2>/dev/null; then
+            cat "$server_log"
+            exit 1
+          fi
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --max-time 2 http://127.0.0.1:8080/v1/clients/ci/mealplan/ci || true)
+          if [ "$status" = "401" ]; then
+            ready=true
+            break
+          fi
+          sleep 1
+        done
+        if [ "$ready" != "true" ]; then
+          cat "$server_log"
+          exit 1
+        fi
+
         cd postman
         newman run MealPlanningService.postman_collection.json \
-          --env-var "baseUrl=http://127.0.0.1:8080"
+          --env-var "baseUrl=http://127.0.0.1:8080" \
+          --timeout 60000 --timeout-request 10000 --timeout-script 5000
       working-directory: ./MealPlanningService
