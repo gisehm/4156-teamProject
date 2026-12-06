@@ -47,19 +47,6 @@ From there, you can press the 'Run' button next to any ```@Test``` section to se
 
 To see the system-level tests, see the section "Postman Test Documentation" below.
 
-### Test types for client registration and recipe search
-
-The tests for `POST /v1/clients`, `POST /v1/clients/{client_id}/recipes` and the nutrition estimates come in four kinds:
-
-| Type | Test classes | What they cover |
-|---|---|---|
-| Unit | `ClientRegistrationServiceTests`, `FindRecipeServiceTests`, `FindRecipeNutritionTests`, `NutritionServiceTests` | One class at a time, with its collaborators mocked: `MealPlanningService` with `StorageService` mocked and a fixed nutrient table, and `NutritionService` with `UsdaClient` mocked. They cover the valid and invalid partitions of every request field and the values at and next to each boundary, such as a 10-minute limit including a 10-minute recipe, 9 excluding it, and 0 being rejected. |
-| Unit (controller) | `ClientRegistrationControllerTests`, `FindRecipeControllerTests` | `ApiController` through MockMvc, with `MealPlanningService` mocked: JSON field names and the 200/201, 400, 401, 403, 404 and 409 responses. |
-| Internal integration | `FindRecipeLibraryFlowTests` | Starts the whole application on a random port and calls it over HTTP. The real controller, service, nutrition table and `LocalFileStorageService` work together on the bundled recipe catalog, in a temporary data folder. It checks that a client registers, finds a recipe, saves it with `POST /recipes/{recipe_id}`, and then gets a different recipe from the same search, or a 404 once every match is saved. |
-| External integration | `FoodDataCentralClientTests` | `FoodDataCentralClient` against a local HTTP server that answers like the USDA FoodData Central search API: the request it sends, how it reads nutrients from the response, and how it handles errors and missing data. A local server keeps the tests offline and lets them run without a USDA API key. |
-
-The Postman collection (next section) tests the same two endpoints as a client would, against the running service in CI.
-
 ## Postman Test Documentation
 
 When running tests in Postman, point them to: 
@@ -81,6 +68,19 @@ Recipes in a client's meal plan are also in its library, so `POST /recipes` skip
 1. Start the service with the `local` profile and a private data folder containing `clients.json`, `mealplans.json` and `libraries.json` (each initially `[]`), plus a copy of the bundled `food_recipes.json`, so the committed seed data is not changed:
    `java -jar target/MealPlanningService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --storage.local-directory=/absolute/path/to/private-data --server.address=127.0.0.1 --server.port=8080`
 2. Import the collection into Postman and run it with the Collection Runner, or from the command line: `newman run MealPlanningService/postman/MealPlanningService.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080`
+
+## Test Types for Client Registration and Recipe Search
+
+The tests for `POST /v1/clients`, `POST /v1/clients/{client_id}/recipes` and the nutrition estimates come in four kinds:
+
+| Type | Test classes | What they cover |
+|---|---|---|
+| Unit | `ClientRegistrationServiceTests`, `FindRecipeServiceTests`, `FindRecipeNutritionTests`, `NutritionServiceTests` | One class at a time, with its collaborators mocked: `MealPlanningService` with `StorageService` mocked and a fixed nutrient table, and `NutritionService` with `UsdaClient` mocked. They cover the valid and invalid partitions of every request field and the values at and next to each boundary, such as a 10-minute limit including a 10-minute recipe, 9 excluding it, and 0 being rejected. |
+| Unit (controller) | `ClientRegistrationControllerTests`, `FindRecipeControllerTests` | `ApiController` through MockMvc, with `MealPlanningService` mocked: JSON field names and the 200/201, 400, 401, 403, 404 and 409 responses. |
+| Internal integration | `FindRecipeLibraryFlowTests` | Starts the whole application on a random port and calls it over HTTP. The real controller, service, nutrition table and `LocalFileStorageService` work together on the bundled recipe catalog, in a temporary data folder. It checks that a client registers, finds a recipe, saves it with `POST /recipes/{recipe_id}`, and then gets a different recipe from the same search, or a 404 once every match is saved. Run it from the `MealPlanningService` folder with `./mvnw test -Dtest=FindRecipeLibraryFlowTests`. |
+| External integration | `FoodDataCentralClientTests` | `FoodDataCentralClient` against a local HTTP server that answers like the USDA FoodData Central search API: the request it sends, how it reads nutrients from the response, and how it handles errors and missing data. A local server keeps the tests offline and lets them run without a USDA API key. |
+
+The Postman collection (previous section) tests the same two endpoints as a client would, against the running service in CI.
 
 ## API Endpoints
 
