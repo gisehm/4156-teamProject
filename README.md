@@ -33,6 +33,16 @@ From there, you can press the 'Run' button next to any ```@Test``` section to se
 
 To see the system-level tests, see the section "Postman Test Documentation" below.
 
+### Integration Tests
+
+`FullFlowIntegrationTests` starts the real server and sends real HTTP requests that run full client flows (register, create, read, update and delete a meal plan, wrong API keys, saving recipes, restart). It uses the real file storage in a temporary folder, so the committed data files are not changed.
+
+From the `MealPlanningService` folder, run:
+
+```
+./mvnw test -Dtest=FullFlowIntegrationTests
+```
+
 ## Postman Test Documentation
 
 When running tests in Postman, point them to: 
