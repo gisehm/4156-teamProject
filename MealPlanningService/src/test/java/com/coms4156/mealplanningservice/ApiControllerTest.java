@@ -47,46 +47,67 @@ class ApiControllerTest {
                 mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
 
                 Files.writeString(
-                        tempDir.resolve("clients.json"),
-                        "[{\"id\":\"client-1\",\"name\":\"John\","
-                        + "\"apiKey\":\"valid-key\"}]");
-                Files.writeString(
-                        tempDir.resolve("food_recipes.json"),
-                        "[{\"id\":\"recipe-1\",\"name\":\"name-1\","
-                                + "\"url\":\"food.com\",\"description\":\"info"
-                                + "\",\"course\":\"Breakfast\","
-                                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
-                                + "\"ingredients\":\"Onions|Ginger|Garlic\","
-                                + "\"instructions\":\"steps\"}, {\"id\":"
-                                + "\"recipe-2\",\"name\":\"name-2\",\"url\""
-                                + ":\"food.com\",\"description\":\"info\","
-                                + "\"course\":\"Lunch\",\"diet\":\"Vegetarian\""
-                                + ",\"total_time\":30,\"ingredients\":\"Onions"
-                                + "|Ginger|Garlic\",\"instructions\":\"steps\"}"
-                                + ", {\"id\":\"recipe-3\",\"name\":\"name-3\","
-                                + "\"url\":\"food.com\",\"description\":\"info"
-                                + "\",\"course\":\"Dinner\","
-                                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
-                                + "\"ingredients\":\"Onions|Ginger|Garlic\","
-                                + "\"instructions\":\"steps\"}]");
-                Files.writeString(
-                        tempDir.resolve("mealplans.json"),
-                        "[{\"id\":\"plan-1\",\"clientId\":\"client-1\","
-                                + "\"timeFrame\":\"week\",\"diet\":["
-                                + "\"Vegetarian\"],\"allergens\":[\"peanuts\"],"
-                                + "\"maxCalories\":1800,\"maxPrepTimeMins\":40,"
-                                + "\"schedule\":[{\"day\":\"MONDAY\","
-                                + "\"breakfast\":{\"sourceRecipeId\":\"recipe-4"
-                                + "\",\"mealType\":\"BREAKFAST\",\"calories\""
-                                + ":400,\"totalTimeMinutes\":10},"
-                                + "\"lunch\":{\"sourceRecipeId\":\"recipe-5\","
-                                + "\"mealType\":\"LUNCH\",\"calories\":600,"
-                                + "\"totalTimeMinutes\":20},\"dinner\":{"
-                                + "\"sourceRecipeId\":\"recipe-6\",\"mealType"
-                                + "\":\"DINNER\",\"calories\":700,"
-                                + "\"totalTimeMinutes\":30}}]},{\"id\":\""
-                                + "plan-2\",\"clientId\":\"client-2\","
-                                + "\"timeFrame\":\"day\",\"schedule\":[]}]");
+            tempDir.resolve("clients.json"),
+            "[{\"id\":\"client-1\",\"name\":\"John\",\"apiKey\":\"valid-key\""
+                    + "}]");
+        Files.writeString(
+            tempDir.resolve("food_recipes.json"),
+            "[{\"id\":\"recipe-1\",\"name\":\"name-1\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Breakfast\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-allergen\","
+                + "\"name\":\"name-1\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Breakfast\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic|Peanuts\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-2\","
+                + "\"name\":\"name-2\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Lunch\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-diet\","
+                + "\"name\":\"name-2\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Lunch\","
+                + "\"diet\":\"\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic|Chicken\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-3\","
+                + "\"name\":\"name-3\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Dinner\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-calories\","
+                + "\"name\":\"name-3\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Dinner\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":30,"
+                + "\"ingredients\":\"Chicken|Chicken|Chicken|Chicken|Chicken\","
+                + "\"instructions\":\"steps\"},"
+                + "{\"id\":\"recipe-maxtime\","
+                + "\"name\":\"name-3\",\"url\":\"food.com\","
+                + "\"description\":\"info\",\"course\":\"Dinner\","
+                + "\"diet\":\"Vegetarian\",\"total_time\":50,"
+                + "\"ingredients\":\"Onions|Ginger|Garlic\","
+                + "\"instructions\":\"steps\"}]");
+        Files.writeString(
+            tempDir.resolve("mealplans.json"),
+            "[{\"id\":\"plan-1\",\"clientId\":\"client-1\","
+                + "\"timeFrame\":\"week\", \"diet\":[\"vegetarian\"],"
+                + "\"allergens\":[\"peanuts\"],\"maxCalories\":1800,"
+                + "\"maxPrepTimeMins\":40,\"schedule\":[{\"day\":\"MONDAY\","
+                + "\"breakfast\":{\"sourceRecipeId\":\"recipe-4\","
+                + "\"mealType\":\"BREAKFAST\",\"calories\":400,"
+                + "\"totalTimeMinutes\":10},\"lunch\":{\"sourceRecipeId\":"
+                + "\"recipe-5\",\"mealType\":\"LUNCH\", \"calories\":600,"
+                + "\"totalTimeMinutes\":20}, \"dinner\":{\"sourceRecipeId\":"
+                + "\"recipe-6\",\"mealType\":\"DINNER\", \"calories\":700,"
+                + "\"totalTimeMinutes\":30}}]}, {\"id\":\"plan-2\","
+                + "\"clientId\":\"client-2\",\"timeFrame\":\"day\","
+                + "\"schedule\":[]}]");
 
                 Files.writeString(
                         tempDir.resolve("libraries.json"),
@@ -142,126 +163,184 @@ class ApiControllerTest {
         }
 
         @Test
-        void testUpdateMealplan() throws Exception {
+       void testUpdateMealplan() throws Exception {
 
-                // valid ids + request & api key, successful breakfast update
+               // valid ids + request & api key, successful breakfast update
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"recipe-1\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isOk());
+
+               // valid ids + request & api key, successful lunch update
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"LUNCH\","
+                               + "\"recipeId\":\"recipe-2\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isOk());
+
+               // valid ids + request & api key, successful dinner update
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"DINNER\","
+                               + "\"recipeId\":\"recipe-3\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isOk());
+
+               // valid ids + request & missing api key, fails
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"recipe-1\"}")
+                               .header("X-API-Key", ""))
+                               .andExpect(status().isUnauthorized());
+
+               // valid ids + request & invalid api key, fails
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"recipe-1\"}")
+                               .header("X-API-Key", "invalid-key"))
+                               .andExpect(status().isUnauthorized());
+
+               // valid api key & invalid mealplan id, fails
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-2")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"recipe-1\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isNotFound());
+
+               // valid api key & invalid client id, fails
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-3", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"recipe-1\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isForbidden());
+
+               // valid api key & forbidden client id, fails
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-2", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"recipe-1\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isForbidden());
+
+               // valid inputs & invalid request (blank recipe id)
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isBadRequest());
+
+               // valid inputs & null request, fails
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isBadRequest());
+
+               // changing recipe of non-existent day in mealplan
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"TUESDAY\","
+                               + "\"mealtype\":\"DINNER\","
+                               + "\"recipeId\":\"recipe-3\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isBadRequest());
+
+               // changing recipe with mismatch meal type
+               mockMvc.perform(patch(
+                       "/v1/clients/{client_id}/mealplan/{mealplan_id}",
+                       "client-1", "plan-1")
+                               .contentType(MediaType.APPLICATION_JSON)
+                               .content("{\"day\":\"MONDAY\","
+                               + "\"mealtype\":\"BREAKFAST\","
+                               + "\"recipeId\":\"recipe-2\"}")
+                               .header("X-API-Key", "valid-key"))
+                               .andExpect(status().isBadRequest());
+       }
+
+       @Test 
+       void testUpdateMealplanConstraints() throws Exception {
+                // allergen constraint
                 mockMvc.perform(patch(
                         "/v1/clients/{client_id}/mealplan/{mealplan_id}",
                         "client-1", "plan-1")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"day\":\"MONDAY\","
                                 + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"recipe-1\"}")
+                                + "\"recipeId\":\"recipe-allergen\"}")
                                 .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isOk());
+                                .andExpect(status().isUnprocessableContent());
 
-                // valid ids + request & api key, successful lunch update
+                // diet constraint
                 mockMvc.perform(patch(
                         "/v1/clients/{client_id}/mealplan/{mealplan_id}",
                         "client-1", "plan-1")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"day\":\"MONDAY\","
                                 + "\"mealtype\":\"LUNCH\","
-                                + "\"recipeId\":\"recipe-2\"}")
+                                + "\"recipeId\":\"recipe-diet\"}")
                                 .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isOk());
+                                .andExpect(status().isUnprocessableContent());
 
-                // valid ids + request & api key, successful dinner update
+                // max prep time constraint
                 mockMvc.perform(patch(
                         "/v1/clients/{client_id}/mealplan/{mealplan_id}",
                         "client-1", "plan-1")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"day\":\"MONDAY\","
                                 + "\"mealtype\":\"DINNER\","
-                                + "\"recipeId\":\"recipe-3\"}")
+                                + "\"recipeId\":\"recipe-maxtime\"}")
                                 .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isOk());
-
-                // valid ids + request & missing api key, fails
+                                .andExpect(status().isUnprocessableContent());
+                
+                // calories constraint
                 mockMvc.perform(patch(
                         "/v1/clients/{client_id}/mealplan/{mealplan_id}",
                         "client-1", "plan-1")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"day\":\"MONDAY\","
-                                + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"recipe-1\"}")
-                                .header("X-API-Key", ""))
-                                .andExpect(status().isUnauthorized());
-
-                // valid ids + request & invalid api key, fails
-                mockMvc.perform(patch(
-                        "/v1/clients/{client_id}/mealplan/{mealplan_id}",
-                        "client-1", "plan-1")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"day\":\"MONDAY\","
-                                + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"recipe-1\"}")
-                                .header("X-API-Key", "invalid-key"))
-                                .andExpect(status().isUnauthorized());
-
-                // valid api key & invalid mealplan id, fails
-                mockMvc.perform(patch(
-                        "/v1/clients/{client_id}/mealplan/{mealplan_id}",
-                        "client-1", "plan-2")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"day\":\"MONDAY\","
-                                + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"recipe-1\"}")
+                                + "\"mealtype\":\"DINNER\","
+                                + "\"recipeId\":\"recipe-calories\"}")
                                 .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isNotFound());
-
-                // valid api key & invalid client id, fails
-                mockMvc.perform(patch(
-                        "/v1/clients/{client_id}/mealplan/{mealplan_id}",
-                        "client-3", "plan-1")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"day\":\"MONDAY\","
-                                + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"recipe-1\"}")
-                                .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isForbidden());
-
-                // valid api key & forbidden client id, fails
-                mockMvc.perform(patch(
-                        "/v1/clients/{client_id}/mealplan/{mealplan_id}",
-                        "client-2", "plan-1")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"day\":\"MONDAY\","
-                                + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"recipe-1\"}")
-                                .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isForbidden());
-
-                // valid inputs & invalid request (invalid recipe id), fails
-                mockMvc.perform(patch(
-                        "/v1/clients/{client_id}/mealplan/{mealplan_id}",
-                        "client-1", "plan-1")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"day\":\"MONDAY\","
-                                + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"invalid-id\"}")
-                                .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isNotFound());
-
-                // valid inputs & invalid request (empty recipe id), fails
-                mockMvc.perform(patch(
-                        "/v1/clients/{client_id}/mealplan/{mealplan_id}",
-                        "client-1", "plan-1")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"day\":\"MONDAY\","
-                                + "\"mealtype\":\"BREAKFAST\","
-                                + "\"recipeId\":\"\"}")
-                                .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isNotFound());
-
-                // valid ids + valid api key & null request, fails
-                mockMvc.perform(patch(
-                        "/v1/clients/{client_id}/mealplan/{mealplan_id}",
-                        "client-1", "plan-1")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .header("X-API-Key", "valid-key"))
-                                .andExpect(status().isBadRequest());
-        }
+                                .andExpect(status().isUnprocessableContent());
+       }
 
         @Test
         void testSaveRecipeToLibrary() throws Exception {
