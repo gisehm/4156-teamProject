@@ -336,6 +336,8 @@ Did not use AI in creation of code, tests, or README documentation.
 
 ### Yuwen Gong
 
+Did not use AI in creation of code, tests, or README documentation.
+
 ## Third-Party Code & Data
 * Food Recipes used for food_recipes.json: https://www.kaggle.com/datasets/sarthak71/food-recipes
 * Ingredient nutrition used for ingredient_nutrients.json: USDA FoodData Central, SR Legacy dataset (April 2018), https://fdc.nal.usda.gov
