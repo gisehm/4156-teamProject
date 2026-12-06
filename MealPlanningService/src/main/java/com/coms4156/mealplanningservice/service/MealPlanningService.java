@@ -286,8 +286,31 @@ public class MealPlanningService {
       throw new IllegalArgumentException("recipe meal types don't match");
     }
 
-    // establishing new recipe, calories hard-coded as teammembers haven't
-    // completed this part
+    // checking 3 day no repeat
+    // start and end day max and min
+    // based on which day user is updating and the mealplan schedule
+    int start = Math.max(0, dayIndex - 2);
+    int end = Math.min(schedule.size() - 1, dayIndex + 2);
+
+    // going through day indices
+    for (int i = start; i <= end; i++) {
+      // first day of 3-day check
+      PlannedDay dayToCheck = schedule.get(i);
+      // checking through recipes in this day
+      for (PlanningRecipe origRec : dayToCheck.meals()) {
+        // skip recipe we're replacing
+        if (i == dayIndex && origRec.mealType() == request.getMealtype()) {
+          continue;
+        }
+        // check that new recipe id isn't repeated in that day
+        if (request.getRecipeId().equals(origRec.sourceRecipeId())) {
+          throw new NoSuchElementException(
+              "recipe violates 3-day no-repeat constraint");
+        }
+      }
+    }
+
+    // establishing new recipe
     PlanningRecipe newPlannedRecipe = new PlanningRecipe(newRecipe.getId(),
         request.getMealtype(), BigDecimal.valueOf(300),
         newRecipe.getTotalTimeMins());
