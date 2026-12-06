@@ -108,8 +108,9 @@ public final class ApiController {
 
   /**
    * Finds the catalog recipe that best matches the client's constraints.
-   * The API key must belong to the client in the path. In this iteration
-   * the recipe is returned but not saved to the client's library.
+   * The API key must belong to the client in the path. The recipe is
+   * returned with its estimated nutrition but is not yet saved to the
+   * client's library.
    *
    * @param apiKey   the X-API-Key header value
    * @param clientId the ID of the client making the request
@@ -138,7 +139,8 @@ public final class ApiController {
     try {
       return mealPlanningService.findRecipe(request)
           .<ResponseEntity<?>>map(recipe -> ResponseEntity
-              .ok(RecipeResponse.from(recipe)))
+              .ok(RecipeResponse.from(recipe,
+                  mealPlanningService.nutritionFor(recipe))))
           .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
               .body(Map.of("error", "no recipe matches the constraints")));
     } catch (IllegalArgumentException e) {

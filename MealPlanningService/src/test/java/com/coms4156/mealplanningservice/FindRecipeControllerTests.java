@@ -12,7 +12,9 @@ import com.coms4156.mealplanningservice.controller.ApiController;
 import com.coms4156.mealplanningservice.model.CatalogRecipe;
 import com.coms4156.mealplanningservice.model.Client;
 import com.coms4156.mealplanningservice.model.FindRecipeRequest;
+import com.coms4156.mealplanningservice.model.Nutrients;
 import com.coms4156.mealplanningservice.service.MealPlanningService;
+import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,6 +88,32 @@ class FindRecipeControllerTests {
         ArgumentCaptor.forClass(FindRecipeRequest.class);
     verify(mealPlanningService).findRecipe(request.capture());
     assertEquals(40, request.getValue().getMaxPrepTimeMins());
+  }
+
+  @Test
+  void findRecipeReturnsEstimatedNutrients() throws Exception {
+    authenticateAs("client-1");
+    CatalogRecipe recipe = sampleRecipe();
+    when(mealPlanningService.findRecipe(any()))
+        .thenReturn(Optional.of(recipe));
+    when(mealPlanningService.nutritionFor(recipe)).thenReturn(new Nutrients(
+        new BigDecimal("350"), new BigDecimal("12.0"), new BigDecimal("4.1"),
+        new BigDecimal("40.2"), new BigDecimal("6.3"), new BigDecimal("5.0"),
+        new BigDecimal("18.5"), new BigDecimal("1.2")));
+
+    mockMvc.perform(post("/v1/clients/client-1/recipes")
+            .header("X-API-Key", "key-1")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(BODY))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.nutrients.kcal").value(350))
+        .andExpect(jsonPath("$.nutrients.fat_g").value(12.0))
+        .andExpect(jsonPath("$.nutrients.saturated_fat_g").value(4.1))
+        .andExpect(jsonPath("$.nutrients.carbs_g").value(40.2))
+        .andExpect(jsonPath("$.nutrients.sugars_g").value(6.3))
+        .andExpect(jsonPath("$.nutrients.fiber_g").value(5.0))
+        .andExpect(jsonPath("$.nutrients.protein_g").value(18.5))
+        .andExpect(jsonPath("$.nutrients.salt_g").value(1.2));
   }
 
   @Test

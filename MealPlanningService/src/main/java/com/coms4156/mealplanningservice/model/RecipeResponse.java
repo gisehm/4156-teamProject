@@ -39,6 +39,10 @@ public final class RecipeResponse {
   @JsonProperty("total_time_mins")
   private final int totalTimeMins;
 
+  /** The estimated nutrition of one serving. */
+  @JsonProperty("nutrients")
+  private final Nutrients nutrients;
+
   /**
    * Constructs a response.
    *
@@ -49,6 +53,7 @@ public final class RecipeResponse {
    * @param description   the recipe description
    * @param ingredients   the ingredient names
    * @param totalTimeMins the total time in minutes
+   * @param nutrients     the estimated nutrition of one serving
    */
   public RecipeResponse(
       final String recipeId,
@@ -57,7 +62,8 @@ public final class RecipeResponse {
       final String name,
       final String description,
       final List<String> ingredients,
-      final int totalTimeMins) {
+      final int totalTimeMins,
+      final Nutrients nutrients) {
     this.recipeId = recipeId;
     this.mealType = mealType;
     this.url = url;
@@ -65,15 +71,18 @@ public final class RecipeResponse {
     this.description = description;
     this.ingredients = ingredients;
     this.totalTimeMins = totalTimeMins;
+    this.nutrients = nutrients;
   }
 
   /**
-   * Builds a response from a catalog recipe.
+   * Builds a response from a catalog recipe and its estimated nutrition.
    *
-   * @param recipe the catalog recipe
+   * @param recipe    the catalog recipe
+   * @param nutrients the recipe's estimated nutrition
    * @return the response
    */
-  public static RecipeResponse from(final CatalogRecipe recipe) {
+  public static RecipeResponse from(final CatalogRecipe recipe,
+      final Nutrients nutrients) {
     return new RecipeResponse(
         recipe.getId(),
         recipe.getCourse().toLowerCase(Locale.ROOT),
@@ -81,7 +90,8 @@ public final class RecipeResponse {
         recipe.getName(),
         recipe.getDescription(),
         recipe.ingredientList(),
-        recipe.getTotalTimeMins());
+        recipe.getTotalTimeMins(),
+        nutrients);
   }
 
   /**
@@ -145,5 +155,14 @@ public final class RecipeResponse {
    */
   public int getTotalTimeMins() {
     return totalTimeMins;
+  }
+
+  /**
+   * Gets the estimated nutrition of one serving.
+   *
+   * @return the nutrition
+   */
+  public Nutrients getNutrients() {
+    return nutrients;
   }
 }
