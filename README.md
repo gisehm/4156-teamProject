@@ -47,6 +47,19 @@ From there, you can press the 'Run' button next to any ```@Test``` section to se
 
 To see the system-level tests, see the section "Postman Test Documentation" below.
 
+### Test types for client registration and recipe search
+
+The tests for `POST /v1/clients`, `POST /v1/clients/{client_id}/recipes` and the nutrition estimates come in four kinds:
+
+| Type | Test classes | What they cover |
+|---|---|---|
+| Unit | `ClientRegistrationServiceTests`, `FindRecipeServiceTests`, `FindRecipeNutritionTests`, `NutritionServiceTests` | One class at a time, with its collaborators mocked: `MealPlanningService` with `StorageService` mocked and a fixed nutrient table, and `NutritionService` with `UsdaClient` mocked. They cover the valid and invalid partitions of every request field and the values at and next to each boundary, such as a 10-minute limit including a 10-minute recipe, 9 excluding it, and 0 being rejected. |
+| Unit (controller) | `ClientRegistrationControllerTests`, `FindRecipeControllerTests` | `ApiController` through MockMvc, with `MealPlanningService` mocked: JSON field names and the 200/201, 400, 401, 403, 404 and 409 responses. |
+| Internal integration | `FindRecipeLibraryFlowTests` | Starts the whole application on a random port and calls it over HTTP. The real controller, service, nutrition table and `LocalFileStorageService` work together on the bundled recipe catalog, in a temporary data folder. It checks that a client registers, finds a recipe, saves it with `POST /recipes/{recipe_id}`, and then gets a different recipe from the same search, or a 404 once every match is saved. |
+| External integration | `FoodDataCentralClientTests` | `FoodDataCentralClient` against a local HTTP server that answers like the USDA FoodData Central search API: the request it sends, how it reads nutrients from the response, and how it handles errors and missing data. A local server keeps the tests offline and lets them run without a USDA API key. |
+
+The Postman collection (next section) tests the same two endpoints as a client would, against the running service in CI.
+
 ## Postman Test Documentation
 
 When running tests in Postman, point them to: 
