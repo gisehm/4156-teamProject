@@ -16,9 +16,11 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -415,6 +417,63 @@ public class MealPlanningService {
   public Optional<CatalogRecipe> findRecipe(final FindRecipeRequest request)
       throws IOException {
     validateFindRecipeRequest(request);
+    return findRecipe(request, Set.of());
+  }
+
+  /**
+   * Finds the best matching catalog recipe that is not already in the
+   * client's recipe library, so repeated calls with the same constraints
+   * return new recipes. The constraints and ordering are the same as
+   * {@link #findRecipe(FindRecipeRequest)}. Nothing is saved: a client adds
+   * a recipe to its library with {@link #saveRecipeToLibrary}.
+   *
+   * @param clientId the ID of the client whose library is skipped
+   * @param request  the recipe constraints
+   * @return the best matching recipe that is not in the library, or empty
+   *         if every matching recipe is already saved or none matches
+   * @throws IllegalArgumentException if the request is invalid
+   * @throws IOException              if the catalog or library file cannot
+   *                                  be read
+   */
+  public Optional<CatalogRecipe> findRecipe(final String clientId,
+      final FindRecipeRequest request) throws IOException {
+    validateFindRecipeRequest(request);
+    return findRecipe(request, savedRecipeIds(clientId));
+  }
+
+  /**
+   * Returns the catalog IDs saved in a client's recipe library.
+   *
+   * @param clientId the client ID
+   * @return the saved catalog IDs, empty if the client has no library
+   * @throws IOException if the library file cannot be read
+   */
+  private Set<String> savedRecipeIds(final String clientId)
+      throws IOException {
+    List<ClientLibrary> libraries = readList(
+        LIBRARY_FILE, new TypeReference<List<ClientLibrary>>() { });
+    Set<String> saved = new HashSet<>();
+    if (libraries == null) {
+      return saved;
+    }
+    for (ClientLibrary library : libraries) {
+      if (library != null && clientId.equals(library.getClientId())) {
+        saved.addAll(valueOrEmpty(library.getCatalogIds()));
+      }
+    }
+    return saved;
+  }
+
+  /**
+   * Finds the best matching catalog recipe, skipping the given IDs.
+   *
+   * @param request    the validated recipe constraints
+   * @param excludedIds catalog IDs that must not be returned
+   * @return the best matching recipe, or empty if no recipe matches
+   * @throws IOException if the catalog file cannot be read
+   */
+  private Optional<CatalogRecipe> findRecipe(final FindRecipeRequest request,
+      final Set<String> excludedIds) throws IOException {
     String mealType = request.getMealType().trim();
     Integer maxPrepTimeMins = request.getMaxPrepTimeMins();
     Integer maxCalories = request.getMaxCalories();
@@ -423,6 +482,7 @@ public class MealPlanningService {
 
     return readCatalog().stream()
         .filter(recipe -> mealType.equalsIgnoreCase(recipe.getCourse()))
+        .filter(recipe -> !excludedIds.contains(recipe.getId()))
         .filter(recipe -> recipe.getTotalTimeMins() > 0)
         .filter(recipe -> maxPrepTimeMins == null
             || recipe.getTotalTimeMins() <= maxPrepTimeMins)

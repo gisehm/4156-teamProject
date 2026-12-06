@@ -122,7 +122,7 @@ Response (`201`):
 
 ### POST /v1/clients/{client_id}/recipes
 
-Finds the catalog recipe that best matches the client's constraints: of all recipes that pass every constraint, the one with the shortest total time. Ties go to the recipe whose calories are closest to `max_calories`, then to the lowest recipe ID.
+Finds the catalog recipe that best matches the client's constraints: of all recipes that pass every constraint, the one with the shortest total time. Ties go to the recipe whose calories are closest to `max_calories`, then to the lowest recipe ID. Recipes already in the client's recipe library are skipped, so after the client saves a recipe, the same request returns the next best one.
 
 **Nutrition is an estimate.** The recipe catalog lists ingredient names without amounts or servings, so calories cannot be exact. Each ingredient contributes a standard per-serving portion (for example 1 g for salt and ground spices, 10 g for oils, 50 g for rice or flour, 75 g for vegetables) with its USDA FoodData Central values per 100 g. The values come from `MealPlanningService/src/main/resources/data/ingredient_nutrients.json`, built from the USDA SR Legacy dataset by `MealPlanningService/scripts/build_ingredient_nutrients.py`, which explains how to rebuild it. Ingredients missing from that file are looked up through the FoodData Central API when a `USDA_API_KEY` environment variable is set (free key: https://api.data.gov/signup); without a key they are skipped.
 
@@ -140,7 +140,7 @@ Finds the catalog recipe that best matches the client's constraints: of all reci
 
 **Output (200)**: the recipe as JSON, with `recipe_id`, `meal_type`, `name`, `description`, `url`, `ingredients` (list), `total_time_mins` and `nutrients`: the estimated `kcal`, `fat_g`, `saturated_fat_g`, `carbs_g`, `sugars_g`, `fiber_g`, `protein_g` and `salt_g` for one serving. Salt is calculated from USDA's sodium value (salt = sodium × 2.5); a value USDA does not report for an ingredient counts as 0.
 
-**Side effects**: none. The recipe is not yet saved to the client's library.
+**Side effects**: none. Finding a recipe does not save it: to add it to the client's library, call `POST /v1/clients/{client_id}/recipes/{recipe_id}` with the returned `recipe_id`. (The proposal describes finding and saving as one call; the service splits them into these two calls.)
 
 **Status codes**
 
@@ -150,10 +150,10 @@ Finds the catalog recipe that best matches the client's constraints: of all reci
 | 400 | The body or `meal_type` is missing, a number is not positive, or a diet or allergen tag is not supported |
 | 401 | The `X-API-Key` header is missing or is not a registered key |
 | 403 | The key is valid but belongs to a different client than `client_id` in the path |
-| 404 | No recipe matches all of the constraints |
+| 404 | No recipe matches all of the constraints, or every match is already in the client's library |
 | 500 | A storage file could not be read |
 
-**Call order**: register the client first (`POST /v1/clients` returns its `client_id` and `api_key`).
+**Call order**: register the client first (`POST /v1/clients` returns its `client_id` and `api_key`). To get a different recipe for the same constraints, save the returned one with `POST /v1/clients/{client_id}/recipes/{recipe_id}` and call this endpoint again.
 
 **Example scenario**
 
@@ -322,7 +322,7 @@ Click on the latest job on the top under "X workflow runs" then Click 'build' un
 ### Nooraan Faizah
 
 ### Yerzhan Abeyev
-Did not use AI in creation of code. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. Example prompts (simplified):
+Did not use AI in creating most of the features and main code files. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. Example prompts (simplified):
 * "Fix the Checkstyle errors in my test files (missing Javadoc comments on fields, a line longer than 80 characters)."
 * "Add unit tests for the uncovered branches in my client registration and find-recipe code (null or blank names, a missing request body, vegan and vegetarian diet edge cases, empty ingredient lists)."
 * "Document POST /v1/clients and POST /v1/clients/{client_id}/recipes in the README: inputs, output, side effects, status codes, call order and an example scenario."

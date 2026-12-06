@@ -109,16 +109,18 @@ public final class ApiController {
 
   /**
    * Finds the catalog recipe that best matches the client's constraints.
-   * The API key must belong to the client in the path. The recipe is
-   * returned with its estimated nutrition but is not yet saved to the
-   * client's library.
+   * The API key must belong to the client in the path. Recipes already in
+   * the client's library are skipped, so repeated calls return new recipes.
+   * The recipe is returned with its estimated nutrition and is not saved;
+   * the client saves it with POST /v1/clients/{client_id}/recipes/{recipe_id}.
    *
    * @param apiKey   the X-API-Key header value
    * @param clientId the ID of the client making the request
    * @param request  the recipe constraints
    * @return 200 with the recipe; 400 if the request is invalid; 401 if the
    *         API key is missing or unknown; 403 if the key belongs to a
-   *         different client; 404 if no recipe matches
+   *         different client; 404 if no recipe matches or every match is
+   *         already in the library
    * @throws IOException if a storage file cannot be read, which Spring maps
    *                     to 500
    */
@@ -138,7 +140,7 @@ public final class ApiController {
           .body(Map.of("error", "this API key cannot access that client"));
     }
     try {
-      return mealPlanningService.findRecipe(request)
+      return mealPlanningService.findRecipe(clientId, request)
           .<ResponseEntity<?>>map(recipe -> ResponseEntity
               .ok(RecipeResponse.from(recipe,
                   mealPlanningService.nutritionFor(recipe))))
