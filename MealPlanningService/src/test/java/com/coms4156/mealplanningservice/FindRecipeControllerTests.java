@@ -2,6 +2,7 @@ package com.coms4156.mealplanningservice;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -71,7 +72,7 @@ class FindRecipeControllerTests {
   @Test
   void findRecipeReturns200WithSnakeCaseFields() throws Exception {
     authenticateAs("client-1");
-    when(mealPlanningService.findRecipe(any()))
+    when(mealPlanningService.findRecipe(eq("client-1"), any()))
         .thenReturn(Optional.of(sampleRecipe()));
 
     mockMvc.perform(post("/v1/clients/client-1/recipes")
@@ -86,7 +87,8 @@ class FindRecipeControllerTests {
 
     ArgumentCaptor<FindRecipeRequest> request =
         ArgumentCaptor.forClass(FindRecipeRequest.class);
-    verify(mealPlanningService).findRecipe(request.capture());
+    verify(mealPlanningService)
+        .findRecipe(eq("client-1"), request.capture());
     assertEquals(40, request.getValue().getMaxPrepTimeMins());
   }
 
@@ -94,7 +96,7 @@ class FindRecipeControllerTests {
   void findRecipeReturnsEstimatedNutrients() throws Exception {
     authenticateAs("client-1");
     CatalogRecipe recipe = sampleRecipe();
-    when(mealPlanningService.findRecipe(any()))
+    when(mealPlanningService.findRecipe(eq("client-1"), any()))
         .thenReturn(Optional.of(recipe));
     when(mealPlanningService.nutritionFor(recipe)).thenReturn(new Nutrients(
         new BigDecimal("350"), new BigDecimal("12.0"), new BigDecimal("4.1"),
@@ -140,7 +142,8 @@ class FindRecipeControllerTests {
   @Test
   void findRecipeReturns404WhenNothingMatches() throws Exception {
     authenticateAs("client-1");
-    when(mealPlanningService.findRecipe(any())).thenReturn(Optional.empty());
+    when(mealPlanningService.findRecipe(eq("client-1"), any()))
+        .thenReturn(Optional.empty());
 
     mockMvc.perform(post("/v1/clients/client-1/recipes")
             .header("X-API-Key", "key-1")
@@ -153,7 +156,7 @@ class FindRecipeControllerTests {
   @Test
   void findRecipeReturns400ForInvalidRequest() throws Exception {
     authenticateAs("client-1");
-    when(mealPlanningService.findRecipe(any()))
+    when(mealPlanningService.findRecipe(eq("client-1"), any()))
         .thenThrow(new IllegalArgumentException("meal_type is required"));
 
     mockMvc.perform(post("/v1/clients/client-1/recipes")

@@ -3,6 +3,9 @@ package com.coms4156.mealplanningservice;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -173,5 +176,85 @@ class FindRecipeServiceTests {
 
     assertThrows(IOException.class,
         () -> service.findRecipe(lunch(null, null)));
+  }
+
+  private void givenLibraries(final String librariesJson) throws Exception {
+    when(storageService.readFile("food_recipes.json"))
+        .thenReturn(CATALOG_JSON);
+    when(storageService.readFile("libraries.json"))
+        .thenReturn(librariesJson);
+  }
+
+  @Test
+  void findRecipeForClientSkipsRecipesInItsLibrary() throws Exception {
+    givenLibraries("[{\"clientId\":\"client-1\","
+        + "\"catalogIds\":[\"L-peanut\"]}]");
+
+    // L-peanut (10 min) is saved, so the next shortest lunch wins.
+    assertEquals("L-chicken", service.findRecipe("client-1",
+        lunch(null, null)).orElseThrow().getId());
+  }
+
+  @Test
+  void findRecipeForClientIgnoresOtherClientsLibraries() throws Exception {
+    givenLibraries("[{\"clientId\":\"client-2\","
+        + "\"catalogIds\":[\"L-peanut\"]}]");
+
+    assertEquals("L-peanut", service.findRecipe("client-1",
+        lunch(null, null)).orElseThrow().getId());
+  }
+
+  @Test
+  void findRecipeForClientWithoutLibraryReturnsBestMatch() throws Exception {
+    givenLibraries("[]");
+
+    assertEquals("L-peanut", service.findRecipe("client-1",
+        lunch(null, null)).orElseThrow().getId());
+  }
+
+  @Test
+  void findRecipeForClientToleratesIncompleteLibraryEntries()
+      throws Exception {
+    givenLibraries("[null,{\"clientId\":\"client-1\"},"
+        + "{\"clientId\":\"client-1\",\"catalogIds\":[\"L-peanut\"]}]");
+
+    assertEquals("L-chicken", service.findRecipe("client-1",
+        lunch(null, null)).orElseThrow().getId());
+  }
+
+  @Test
+  void findRecipeForClientIsEmptyWhenEveryMatchIsSaved() throws Exception {
+    givenLibraries("[{\"clientId\":\"client-1\",\"catalogIds\":"
+        + "[\"L-slow\",\"L-peanut\",\"L-chicken\",\"L-veg\"]}]");
+
+    assertTrue(service.findRecipe("client-1", lunch(null, null)).isEmpty());
+  }
+
+  @Test
+  void findRecipeForClientDoesNotSaveAnything() throws Exception {
+    givenLibraries("[]");
+
+    service.findRecipe("client-1", lunch(null, null));
+
+    verify(storageService, never()).writeFile(anyString(), anyString());
+  }
+
+  @Test
+  void findRecipeForClientValidatesBeforeReadingStorage() {
+    FindRecipeRequest request =
+        new FindRecipeRequest(" ", null, null, null, null);
+
+    assertThrows(IllegalArgumentException.class,
+        () -> service.findRecipe("client-1", request));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
+  void findRecipeForClientPropagatesLibraryReadFailure() throws Exception {
+    when(storageService.readFile("libraries.json"))
+        .thenThrow(new IOException("disk error"));
+
+    assertThrows(IOException.class,
+        () -> service.findRecipe("client-1", lunch(null, null)));
   }
 }
