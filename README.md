@@ -47,6 +47,16 @@ From there, you can press the 'Run' button next to any ```@Test``` section to se
 
 To see the system-level tests, see the section "Postman Test Documentation" below.
 
+### Integration Tests
+
+`FullFlowIntegrationTests` starts the real server and sends real HTTP requests that run full client flows (register, create, read, update and delete a meal plan, wrong API keys, saving recipes, restart). It uses the real file storage in a temporary folder, so the committed data files are not changed.
+
+From the `MealPlanningService` folder, run:
+
+```
+./mvnw test -Dtest=FullFlowIntegrationTests
+```
+
 ## Postman Test Documentation
 
 When running tests in Postman, point them to: 
@@ -320,6 +330,12 @@ Click on the latest job on the top under "X workflow runs" then Click 'build' un
 ## AI Usage
 
 ### Nooraan Faizah
+Did not use AI in creating most of the features and main code files. Used AI (Claude Code with Claude Sonnet 5.5 and Claude Opus 5.5) only to write a few unit tests and part of README documentation. Used AI to assist with the Postman collection for the first iteration demo. Example prompts (simplfified):
+
+* "Write a Postman collection that tests our client, meal plan and recipe endpoints, including the success and error cases."
+* "Fix the Checkstyle errors in my test files (missing Javadoc comments on fields)."
+  
+Token usage (Claude Sonnet 5.5 and Claude Opus 5.5): about 75K output tokens and 13M input tokens, mostly cached context re-read on each turn.
 
 ### Yerzhan Abeyev
 Did not use AI in creating most of the features and main code files. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. Example prompts (simplified):
