@@ -144,8 +144,13 @@ class FullFlowIntegrationTests {
             + recipeId + "\"}");
     assertEquals(200, updated.status());
     assertNotEquals(plan, updated.body());
-    assertEquals(recipeId, updated.body().at(
-        "/schedule/1/lunch/sourceRecipeId").asText());
+    JsonNode lunch = updated.body().at("/schedule/1/lunch");
+    assertEquals(recipeId, lunch.path("sourceRecipeId").asText());
+    assertTrue(lunch.path("name").isTextual());
+    assertTrue(lunch.path("url").asText().startsWith("http"));
+    assertTrue(lunch.path("ingredients").size() > 0);
+    assertEquals(lunch.path("calories").decimalValue(),
+        lunch.at("/nutrients/kcal").decimalValue());
     assertEquals(updated, send("GET", url, client.key(), null));
 
     assertEquals(204, send("DELETE", url, client.key(), null).status());

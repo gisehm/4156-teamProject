@@ -231,7 +231,20 @@ Retrieves one saved meal plan.
 | `maxPrepTimeMins` | The longest preparation time in minutes, or `null` if there was no limit |
 | `schedule` | A list of days. Each has `day` and the three meals `breakfast`, `lunch` and `dinner` |
 
-Each meal holds `sourceRecipeId`, `mealType`, `calories` and `totalTimeMinutes`. Recipes are referenced by ID, so full recipe details (name, ingredients) are not repeated inside the plan.
+Each meal (`breakfast`, `lunch`, `dinner`) has these fields:
+
+| Field | Description |
+| --- | --- |
+| `sourceRecipeId` | The catalog recipe ID |
+| `mealType` | `BREAKFAST`, `LUNCH` or `DINNER` |
+| `calories` | The estimated calories of one serving |
+| `totalTimeMinutes` | The total time to make the recipe, in minutes |
+| `name` | The recipe name |
+| `url` | The link to the original recipe |
+| `ingredients` | The ingredient names (list) |
+| `nutrients` | The estimated nutrition of one serving: `kcal`, `fat_g`, `saturated_fat_g`, `carbs_g`, `sugars_g`, `fiber_g`, `protein_g` and `salt_g` |
+
+`name`, `url`, `ingredients` and `nutrients` are saved when POST creates the plan or PATCH replaces a meal. Plans made with the synthetic `mealplan-demo` recipes, or saved before these fields were added, leave them out. Nutrition is estimated because the catalog has no ingredient amounts (see POST /v1/clients/{client_id}/recipes).
 
 **Side effects**: none. This is a read-only call.
 
@@ -250,7 +263,7 @@ Each meal holds `sourceRecipeId`, `mealType`, `calories` and `totalTimeMinutes`.
 **Example scenario**
 
 1. Start the service: `mvn spring-boot:run` from the `MealPlanningService` folder (it listens on `http://127.0.0.1:8080`).
-2. Add a plan owned by a registered client to `mealplans.json`, for example one with `"id": "demo-plan-1"` and `"clientId"` set to that client's ID from `clients.json`.
+2. Create a plan with `POST /v1/clients/{client_id}/mealplan` (or add one owned by a registered client to `mealplans.json`, for example one with `"id": "demo-plan-1"`).
 3. Request it with that client's ID and API key:
 
 ```
@@ -261,8 +274,17 @@ curl http://127.0.0.1:8080/v1/clients/b649544e-c51d-4e89-8f3b-cc83f37e8c49/mealp
 Response (`200`):
 
 ```
-{"id":"demo-plan-1","clientId":"b649544e-c51d-4e89-8f3b-cc83f37e8c49","timeFrame":"day","diet":["Vegetarian"],"allergens":["peanuts"],"maxCalories":1800,"maxPrepTimeMins":40,"schedule":[{"day":"MONDAY","breakfast":{"sourceRecipeId":"r1","mealType":"BREAKFAST","calories":400,"totalTimeMinutes":10},"lunch":{"sourceRecipeId":"r2","mealType":"LUNCH","calories":600,"totalTimeMinutes":20},"dinner":{"sourceRecipeId":"r3","mealType":"DINNER","calories":700,"totalTimeMinutes":30}}]}
+{"id":"demo-plan-1","clientId":"b649544e-c51d-4e89-8f3b-cc83f37e8c49","timeFrame":"day","diet":[],"allergens":[],"maxCalories":1800,"maxPrepTimeMins":40,
+ "schedule":[{"day":"MONDAY",
+  "breakfast":{"sourceRecipeId":"161339C42-6383","mealType":"BREAKFAST","calories":160,"totalTimeMinutes":4,
+   "name":"Fried Egg Recipe - Sunny Side Up","url":"https://www.archanaskitchen.com/fried-egg-recipe-sunny-side-up",
+   "ingredients":["Whole Egg","Sunflower Oil","Salt and Pepper"],
+   "nutrients":{"kcal":160,"fat_g":14.8,"saturated_fat_g":2.6,"carbs_g":0.4,"sugars_g":0.2,"fiber_g":0.0,"protein_g":6.3,"salt_g":1.1}},
+  "lunch":{...},
+  "dinner":{...}}]}
 ```
+
+`lunch` and `dinner` have the same fields as `breakfast` (shortened here).
 
 **Ways it should not work** (each returns an error and changes nothing):
 
