@@ -12,6 +12,7 @@ import com.coms4156.mealplanningservice.service.DuplicateClientException;
 import com.coms4156.mealplanningservice.service.MealPlanningService;
 import java.io.IOException;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -166,11 +167,11 @@ public final class ApiController {
     Optional<Client> caller = mealPlanningService.authenticate(apiKey);
     if (caller.isEmpty()) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-              .body(Map.of("error", "a valid X-API-Key header is required"));
+          .body(Map.of("error", "a valid X-API-Key header is required"));
     }
     if (!clientId.equals(caller.get().getId())) {
       return ResponseEntity.status(HttpStatus.FORBIDDEN)
-              .body(Map.of("error", "this API key cannot access that client"));
+          .body(Map.of("error", "this API key cannot access that client"));
     }
     try {
       ClientLibrary clientLibrary = mealPlanningService
@@ -180,10 +181,10 @@ public final class ApiController {
       String msg = e.getMessage();
       if (msg != null && msg.contains("already added")) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("error", msg));
+            .body(Map.of("error", msg));
       }
       return ResponseEntity.status(HttpStatus.NOT_FOUND)
-              .body(Map.of("error", msg));
+          .body(Map.of("error", msg));
     }
   }
 
@@ -223,7 +224,7 @@ public final class ApiController {
 
   /**
    * Updates one recipe in a meal plan.
-   * 
+   *
    * @param apiKey     the API key
    * @param clientId   the client ID
    * @param mealplanId the mealplan ID
@@ -249,17 +250,24 @@ public final class ApiController {
     }
     if (request == null) {
       return ResponseEntity.badRequest()
-          .body(Map.of("error", "request can't be null"));
+          .body(Map.of("error", "request and recipe preferences are required"));
     }
 
-    MealPlan mealplan = mealPlanningService
-        .updateMealplan(clientId, mealplanId, request);
-
-    if (mealplan == null) {
-      return ResponseEntity.status(HttpStatus.NOT_FOUND)
-          .body(Map.of("error", "meal plan not found"));
+    try {
+      MealPlan mealplan = mealPlanningService
+          .updateMealplan(clientId, mealplanId, request);
+      if (mealplan == null) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(Map.of(
+                "error", "invalid mealplan ID, could not find mealplan"));
+      }
+      return ResponseEntity.ok(mealplan);
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.badRequest()
+          .body(Map.of("error", e.getMessage()));
+    } catch (NoSuchElementException e) {
+      return ResponseEntity.unprocessableContent()
+          .body(Map.of("error", e.getMessage()));
     }
-
-    return ResponseEntity.ok(mealplan);
   }
 }
