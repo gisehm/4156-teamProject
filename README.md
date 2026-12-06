@@ -276,6 +276,8 @@ Response (`200`):
 
 ### PATCH /v1/clients/{client_id}/mealplan/{mealplan_id}
 * Expected Input Parameters: apiKey ("X-API-Key" final String in the request header), clientId (final String in path variable), mealplanId (final String in path variable), request (final UpdateMealplanRequest in request body)
+    - Request body includes `day` user wants to update, `mealtype` they want to target (BREAKFAST, LUNCH, or DINNER), and `recipeId` they want to update the mealplan with.
+        - Example: {"day":"MONDAY", "mealtype":"BREAKFAST", "recipeId":"recipe-1"} means user wants to replace current recipe for Monday Breakfast to recipe-1.
 * Expected Output: HTTP 200 OK status code
 * Updates a client's mealplan by changing a recipe.
 * Upon Success: HTTP 200 Status Code is returned.
