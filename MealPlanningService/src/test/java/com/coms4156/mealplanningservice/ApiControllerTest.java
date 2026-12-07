@@ -12,8 +12,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -385,5 +387,81 @@ class ApiControllerTest {
                         "client-1", "recipe-1")
                                 .header("X-API-Key", "valid-key"))
                                 .andExpect(status().isConflict());
+        }
+
+        @Test
+        void testListRecipesFromClientLibrary() throws Exception {
+                // valid key, lists saved recipes
+                mockMvc.perform(get(
+                        "/v1/clients/{client_id}/recipes", "client-1")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].id")
+                                        .value("recipe-1"));
+
+                // missing API key, authentication failure
+                mockMvc.perform(get(
+                        "/v1/clients/{client_id}/recipes", "client-1")
+                                .header("X-API-Key", ""))
+                                .andExpect(status().isUnauthorized());
+
+                // invalid API key, authentication failure
+                mockMvc.perform(get(
+                        "/v1/clients/{client_id}/recipes", "client-1")
+                                .header("X-API-Key", "invalid-key"))
+                                .andExpect(status().isUnauthorized());
+
+                // key belongs to a different client, authorization error
+                mockMvc.perform(get(
+                        "/v1/clients/{client_id}/recipes", "client-2")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isForbidden());
+        }
+
+        @Test
+        void testRemoveRecipeFromClientLibrary() throws Exception {
+                // valid key + recipe in library, removed from library
+                mockMvc.perform(delete(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-1")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id")
+                                        .value("recipe-1"));
+
+                // missing API key, authentication failure
+                mockMvc.perform(delete(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-1")
+                                .header("X-API-Key", ""))
+                                .andExpect(status().isUnauthorized());
+
+                // invalid API key, authentication failure
+                mockMvc.perform(delete(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-1")
+                                .header("X-API-Key", "invalid-key"))
+                                .andExpect(status().isUnauthorized());
+
+                // key belongs to a different client, authorization error
+                mockMvc.perform(delete(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-2", "recipe-1")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isForbidden());
+
+                // recipe not in library, Not Found
+                mockMvc.perform(delete(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "recipe-2")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isNotFound());
+
+                // recipe not in catalog, Not Found
+                mockMvc.perform(delete(
+                        "/v1/clients/{client_id}/recipes/{recipe_id}",
+                        "client-1", "invalid-id")
+                                .header("X-API-Key", "valid-key"))
+                                .andExpect(status().isNotFound());
         }
 }

@@ -1,5 +1,6 @@
 package com.coms4156.mealplanningservice;
 
+import com.coms4156.mealplanningservice.model.CatalogRecipe;
 import com.coms4156.mealplanningservice.model.ClientLibrary;
 import com.coms4156.mealplanningservice.service.MealPlanningService;
 import com.coms4156.mealplanningservice.mealplan.MealType;
@@ -260,5 +261,64 @@ class MealPlanningServiceUnitTests {
         // recipe id for recipe doesn't exist, throws illegal argument
         assertThrows(IllegalArgumentException.class,
             () -> service.saveRecipeToLibrary("client-1", "invalid-id"));
+    }
+
+    @Test
+    void testListRecipesInLibrary() throws Exception {
+        // client with saved recipe returns matching catalog recipe
+        List<CatalogRecipe> recipes = service.listRecipesInLibrary("client-1");
+        assertEquals(1, recipes.size());
+        assertEquals("recipe-1", recipes.get(0).getId());
+
+        // unknown client returns empty list
+        List<CatalogRecipe> unknown = service.listRecipesInLibrary("unknown");
+        assertTrue(unknown.isEmpty());
+    }
+    @Test
+    void testListRecipesWithNoLibrary() throws Exception {
+        // client with no library returns empty list
+        List<CatalogRecipe> noLibrary =
+            service.listRecipesInLibrary("client-2");
+        assertTrue(noLibrary.isEmpty());
+    }
+    @Test
+    void testListRecipesWithUnknownClient() throws Exception {
+        // unknown client returns empty list
+        List<CatalogRecipe> unknown = service.listRecipesInLibrary("unknown");
+        assertTrue(unknown.isEmpty());
+    }
+
+    @Test
+    void testRemoveRecipeFromLibrarySuccess() throws Exception {
+        // successfully removes a recipe that is in the library
+        CatalogRecipe removed =
+            service.removeRecipeFromLibrary("client-1", "recipe-1");
+        assertEquals("recipe-1", removed.getId());
+
+        // recipe no longer in library after removal
+        List<CatalogRecipe> after =
+            service.listRecipesInLibrary("client-1");
+        assertTrue(after.isEmpty());
+    }
+
+    @Test
+    void testRemoveRecipeNotInCatalog() {
+        // recipe id not in catalog, throws illegal argument
+        assertThrows(IllegalArgumentException.class,
+            () -> service.removeRecipeFromLibrary("client-1", "invalid-id"));
+    }
+
+    @Test
+    void testRemoveRecipeNotInLibrary() {
+        // recipe exists in catalog but not in client's library
+        assertThrows(IllegalArgumentException.class,
+            () -> service.removeRecipeFromLibrary("client-1", "recipe-2"));
+    }
+
+    @Test
+    void testRemoveRecipeClientHasNoLibrary() {
+        // client has no library, throws illegal argument
+        assertThrows(IllegalArgumentException.class,
+            () -> service.removeRecipeFromLibrary("client-2", "recipe-1"));
     }
 }

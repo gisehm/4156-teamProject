@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -544,9 +545,7 @@ public class MealPlanningService {
       throw new IllegalArgumentException(
           "The recipe that was requested was not found.");
     }
-    List<ClientLibrary> libraries = readList(
-        LIBRARY_FILE, new TypeReference<List<ClientLibrary>>() {
-        });
+    List<ClientLibrary> libraries = readClientLibraries();
 
     ClientLibrary clientLibrary = libraries.stream()
         .filter(l -> clientId.equals(l.getClientId()))
@@ -565,6 +564,71 @@ public class MealPlanningService {
     clientLibrary.getCatalogIds().add(recipeId);
     writeList(LIBRARY_FILE, libraries);
     return clientLibrary;
+  }
+
+  /**
+   * Gives lists of recipes saved by a client.
+   *
+   * @param clientId the requesting client id
+   * @return saved recipes from client
+   * @throws IOException if writing and reading files causes an error
+   */
+
+  public List<CatalogRecipe> listRecipesInLibrary(
+          final String clientId) throws IOException {
+    List<ClientLibrary> libraries = readClientLibraries();
+
+    ClientLibrary clientLibrary = libraries.stream()
+            .filter(l -> clientId.equals(l.getClientId()))
+            .findFirst().orElse(null);
+    if (clientLibrary == null) {
+      return Collections.emptyList();
+    }
+    List<String> catalogsInLibrary = clientLibrary.getCatalogIds();
+
+    if (catalogsInLibrary.isEmpty()) {
+      return Collections.emptyList();
+    }
+
+    List<CatalogRecipe> catalogRecipes = readCatalog();
+
+    return catalogRecipes.stream()
+            .filter(r -> catalogsInLibrary.contains(r.getId())).toList();
+  }
+  /**
+   * Removes a recipe from the client's library.
+   *
+   * @param clientId the client ID
+   * @param recipeId the potential removable recipe
+   * @return the removed catalog recipe
+   * @throws IllegalArgumentException if the client has no library or the
+   *                                  recipe is not in the library
+   * @throws IOException if writing and reading files causes an error
+   */
+  public CatalogRecipe removeRecipeFromLibrary(
+      final String clientId,
+      final String recipeId) throws IOException {
+    List<CatalogRecipe> catalog = readCatalog();
+    CatalogRecipe removed = catalog.stream()
+        .filter(r -> recipeId.equals(r.getId()))
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException(
+            "The recipe was not found."));
+
+    List<ClientLibrary> libraries = readClientLibraries();
+    ClientLibrary clientLibrary = libraries.stream()
+        .filter(l -> clientId.equals(l.getClientId()))
+        .findFirst().orElse(null);
+
+    if (clientLibrary == null
+        || !clientLibrary.getCatalogIds().contains(recipeId)) {
+      throw new IllegalArgumentException(
+          "The client library does not have this recipe in it.");
+    }
+
+    clientLibrary.getCatalogIds().remove(recipeId);
+    writeList(LIBRARY_FILE, libraries);
+    return removed;
   }
 
   /**
@@ -630,5 +694,10 @@ public class MealPlanningService {
     return objectMapper.readValue(
         storageService.readFile(CATALOG_FILE), new TypeReference<>() {
         });
+  }
+  private List<ClientLibrary> readClientLibraries() throws IOException {
+    return objectMapper.readValue(
+            storageService.readFile(LIBRARY_FILE), new TypeReference<>() { }
+    );
   }
 }
