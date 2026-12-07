@@ -79,18 +79,67 @@ Recipes in a client's meal plan are also in its library, so `POST /recipes` skip
    `java -jar target/MealPlanningService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --storage.local-directory=/absolute/path/to/private-data --server.address=127.0.0.1 --server.port=8080`
 2. Import the collection into Postman and run it with the Collection Runner, or from the command line: `newman run MealPlanningService/postman/MealPlanningService.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080`
 
-## Test Types for Client Registration and Recipe Search
+## Test Types
 
-The tests for `POST /v1/clients`, `POST /v1/clients/{client_id}/recipes` and the nutrition estimates come in four kinds:
+Every test class in `MealPlanningService/src/test/java` is listed below by type, with what it checks and what it integrates with. All of them run in CI as part of `mvn clean verify`. To run one class, run `./mvnw test -Dtest=<ClassName>` from the `MealPlanningService` folder.
 
-| Type | Test classes | What they cover |
+- **Unit tests** check one class, with its collaborators mocked or not needed.
+- **Controller tests** call `ApiController` through MockMvc, with `MealPlanningService` mocked.
+- **Internal integration tests** run several of our classes together, such as controller, service, nutrition and storage, usually on JSON files in a temporary folder.
+- **External integration tests** check how our code uses an outside resource: the file system, Google Cloud Storage or the USDA FoodData Central API. Cloud Storage and USDA are replaced by local stand-in servers, so the tests run offline and need no credentials.
+
+### Unit tests
+
+| Test class | What it checks |
+|---|---|
+| `ClientRegistrationServiceTests` | `MealPlanningService.registerClient` with storage mocked: generated ID and key, trimmed names, duplicate names in any case (409), empty, blank and one-character names, storage failures. |
+| `ApiKeyAuthenticationTests` | `MealPlanningService.authenticate` with storage mocked: valid, unknown, null and blank keys, and storage failures. |
+| `FindRecipeServiceTests` | `MealPlanningService.findRecipe` with storage mocked: the valid and invalid partitions of every request field and the values at and next to each boundary (e.g. a 10-minute limit includes a 10-minute recipe, 9 excludes it, 0 is rejected), and picking the quickest matching recipe. |
+| `FindRecipeNutritionTests` | `findRecipe` with a fixed nutrient table: `max_calories` at, one below and far below a recipe's calories; `low_fat`, `high_protein` and `low_carb`; ties broken by calories closest to the limit. |
+| `NutritionServiceTests` | `NutritionService` with `UsdaClient` mocked: per-serving sums from the saved table, the USDA fallback for missing ingredients (looked up only once), salt from sodium, energy shares and rounding. |
+| `RecipeFilterTests` | `AllergenChecker` and `DietChecker`: whole-word allergen matching, the vegetarian and vegan rules, and the energy-share limits for `low_fat`, `high_protein` and `low_carb`. |
+| `RecipeModelTests` | The client registration and find-recipe request models, and the catalog recipe model. |
+| `FindMealPlanServiceTests` | Finding a saved meal plan with storage mocked: the owner's plan, an unknown ID, another client's plan (not found), null IDs, storage failures. |
+| `MealPlanModelTests` | `MealPlan` written to and read back from JSON: every meal, the calories and the constraints survive the round trip. |
+| `CreateMealPlanRequestTest` | Parsing the `POST /mealplan` body: `day` and `week`, missing restrictions, the largest allowed integer, duplicate tags, and invalid bodies and values. |
+| `MealPlanGeneratorTest` | `MealPlanGenerator` scheduling rules: the daily calorie band, breakfast-lunch-dinner order, tie-breaks, the 3-day no-repeat rule, and the day reported when a plan cannot be filled. |
+| `MealPlanPostServiceTest` | `MealPlanPostService` with storage mocked: appending a plan without replacing others, a first plan in an empty file, no writes when a day cannot be filled or a diet is unsatisfiable, invalid stored files, read and write failures. |
+
+### Controller tests
+
+| Test class | What it checks |
+|---|---|
+| `ClientRegistrationControllerTests` | `POST /v1/clients`: snake_case fields, no API key needed, 201, 400 (missing, empty, null, blank name; malformed JSON) and 409. |
+| `FindRecipeControllerTests` | `POST /v1/clients/{client_id}/recipes`: response fields including `nutrients`, 200, 400, 401 (no key, unknown key), 403 and 404. |
+| `GetMealPlanControllerTests` | `GET /v1/clients/{client_id}/mealplan/{mealplan_id}`: 200, 401, 403, 404 and storage failures. |
+
+### Internal integration tests
+
+| Test class | What it integrates |
+|---|---|
+| `FullFlowIntegrationTests` | The whole application on a random port over real HTTP, with `LocalFileStorageService` in a temporary folder: registration, the meal plan create/read/update/delete flow, wrong API keys, saving recipes, and data kept after a restart (see "Integration Tests" above). |
+| `FindRecipeLibraryFlowTests` | The whole application over real HTTP with the bundled catalog and file storage: a client finds a recipe, saves it with `POST /recipes/{recipe_id}`, and then gets a different recipe from the same search, or a 404 once every match is saved. |
+| `ApiControllerTest` | The Spring application through MockMvc: real `ApiController` and `MealPlanningService` with the test storage (`LocalStorageService`, JSON files in a temporary folder). Covers `DELETE` and `PATCH` meal plan (including constraint violations) and the recipe library endpoints. |
+| `MealPlanningServiceUnitTests` | The real `MealPlanningService` in the Spring context with the same test storage: deleting and updating meal plans and the recipe library operations, checked against the JSON files. Despite its name, it runs as an integration test. |
+| `MealPlanPostIntegrationTest` | `POST` and `GET /mealplan` through Spring with the demo recipe fixtures and temporary file storage: day and week plans, restrictions, 401/403 before body parsing, no partial save on failure, and plans kept private to their client. |
+| `CatalogMealPlanIntegrationTest` | `POST /mealplan` with the real recipe catalog, the saved nutrition table and file storage: a full week round trip with nutrition and cached recipe IDs, and no writes when a day fails. |
+| `MealPlanPostProfileTest` | Normal startup exposes `POST /mealplan` backed by the real catalog. |
+| `CatalogMealPlanCandidatesTest` | `CatalogMealPlanCandidates` with real `LocalFileStorageService` files: filtering by diet, allergens and time, and saving plan recipes to the right client's library. |
+| `MealDetailsTests` | Recipe details on meal plan meals: copied from the catalog, written to JSON, kept when a plan is saved and read back from files, and saved for the new recipe on `PATCH`. |
+
+### External integration tests
+
+| Test class | Outside resource | What it checks |
 |---|---|---|
-| Unit | `ClientRegistrationServiceTests`, `FindRecipeServiceTests`, `FindRecipeNutritionTests`, `NutritionServiceTests` | One class at a time, with its collaborators mocked: `MealPlanningService` with `StorageService` mocked and a fixed nutrient table, and `NutritionService` with `UsdaClient` mocked. They cover the valid and invalid partitions of every request field and the values at and next to each boundary, such as a 10-minute limit including a 10-minute recipe, 9 excluding it, and 0 being rejected. |
-| Unit (controller) | `ClientRegistrationControllerTests`, `FindRecipeControllerTests` | `ApiController` through MockMvc, with `MealPlanningService` mocked: JSON field names and the 200/201, 400, 401, 403, 404 and 409 responses. |
-| Internal integration | `FindRecipeLibraryFlowTests`, `FullFlowIntegrationTests` | Both start the whole application on a random port and call it over HTTP. The real controller, service, nutrition table and `LocalFileStorageService` work together on the bundled recipe catalog, in a temporary data folder. `FindRecipeLibraryFlowTests` checks that a client registers, finds a recipe, saves it with `POST /recipes/{recipe_id}`, and then gets a different recipe from the same search, or a 404 once every match is saved. `FullFlowIntegrationTests` checks that registration writes the client to `clients.json`, rejects a duplicate name in another case (409) and a blank name (400) without changing the file, and keeps the client after a restart (see "Integration Tests" above). Run one class from the `MealPlanningService` folder with `./mvnw test -Dtest=FindRecipeLibraryFlowTests`. |
-| External integration | `FoodDataCentralClientTests` | `FoodDataCentralClient` against a local HTTP server that answers like the USDA FoodData Central search API: the request it sends, how it reads nutrients from the response, and how it handles errors and missing data. A local server keeps the tests offline and lets them run without a USDA API key. |
+| `LocalFileStorageServiceTest` | File system | Creating and replacing files, readers never seeing half-written JSON, and a failed replacement keeping the old file. |
+| `GcsStorageServiceTest` | Google Cloud Storage (Google SDK against a local stand-in) | Creating missing seed files, missing objects and failed reads or writes reported as errors, and safe concurrent setup. |
+| `GcsMealPlanIntegrationTest` | Google Cloud Storage, over real HTTP | `POST` and `GET /mealplan` storing and reading the plan through the Google SDK, and what is left behind when the final write fails. |
+| `FoodDataCentralClientTests` | USDA FoodData Central API (local stand-in server) | The request sent, reading nutrients from the response, and no call without a key; errors, no matches and invalid JSON return nothing. |
+| `FullFlowIntegrationTests` | File system | Also listed above: clients and plans are still there after the application restarts on the same data folder. |
 
-The Postman collection (previous section) tests the same two endpoints as a client would, against the running service in CI.
+Test helpers (not tests): `TestConfig` and `LocalStorageService` provide the file-based test storage, and `GcsJsonApiFixture` is the local Google Cloud Storage stand-in.
+
+The Postman collection (previous section) tests the endpoints from outside, as a client would, against the running service in CI.
 
 ## API Endpoints
 
