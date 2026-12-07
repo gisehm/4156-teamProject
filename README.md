@@ -141,6 +141,31 @@ Test helpers (not tests): `TestConfig` and `LocalStorageService` provide the fil
 
 The Postman collection (previous section) tests the endpoints from outside, as a client would, against the running service in CI.
 
+## Changes from the Proposal
+
+The service provides the eight operations from the proposal, plus one extra endpoint for saving a recipe. The differences are listed below. The "API Endpoints" section describes the service as it is now.
+
+**Finding and saving recipes**
+* **Finding and saving are two calls.** In the proposal, `POST /v1/clients/{client_id}/recipes` found a recipe and saved it. Now it only returns the recipe, and the new `POST /v1/clients/{client_id}/recipes/{recipe_id}` saves it to the client's library. A client can look at a recipe before keeping it, and repeated find calls still skip recipes already saved.
+* **The library stores catalog recipe IDs.** Saved recipes keep their catalog ID instead of getting a new `recipe_id`. `GET /v1/clients/{client_id}/recipes` returns the catalog records (`id`, `name`, `url`, `description`, `course`, `diet`, `total_time`, `ingredients`, `instructions`), not the `POST /recipes` output format.
+* **`DELETE /v1/clients/{client_id}/recipes/{recipe_id}` returns 200 with the removed recipe** instead of 204 No Content.
+
+**Recipe data and nutrition**
+* **Ingredients are names without amounts, and there is no image.** The recipe dataset lists ingredient names only and has no pictures, so `ingredients` is a list of strings instead of amount/unit/item objects, and responses have no `image` field.
+* **Nutrition is estimated from a standard portion per ingredient.** Without amounts, the service cannot scale USDA values per ingredient as proposed. It uses a saved USDA FoodData Central table (see `POST /v1/clients/{client_id}/recipes` below) and calls the FoodData Central API only for ingredients missing from that table.
+
+**Meal plans**
+* **The response uses camelCase fields and a list of days.** A plan has `id` (not `mealplan_id`), `clientId`, `timeFrame`, `diet`, `allergens`, `maxCalories`, `maxPrepTimeMins` and `schedule`. `schedule` is a list with one entry per day (`day`, `breakfast`, `lunch`, `dinner`) instead of an object keyed by day name. Each meal has `sourceRecipeId`, `mealType`, `calories`, `totalTimeMinutes`, `name`, `url`, `ingredients` and `nutrients`.
+* **The PATCH body uses different names and values.** It is `{"day":"MONDAY","mealtype":"DINNER","recipeId":"..."}` instead of `day`, `meal_type` and `new_recipe_id` with lowercase values.
+* **PATCH accepts any catalog recipe.** The new recipe does not have to be in the client's library.
+* **PATCH only checks the upper calorie limit.** The day's new total must be at most `max_calories`. The 80% lower bound applies only when a plan is generated.
+* **Some PATCH errors return 400.** A day that is not in the plan, or a recipe of the wrong meal type, returns 400. A recipe that breaks the plan's allergen, diet, prep-time, calorie or no-repeat rules returns 422 with the broken rule named.
+
+**Errors, storage and tools**
+* **An unknown `client_id` returns 403, not 404.** The API key must belong to the client in the path, so a request for any other client ID, existing or not, returns 403.
+* **Storage is JSON files or Google Cloud Storage, not PostgreSQL.** The service saves clients, libraries and meal plans as JSON files in a local folder when run locally, and in a Cloud Storage bucket on Cloud Run. Tests use temporary folders and a local Cloud Storage stand-in instead of an H2 database.
+* **Project management uses Jira, not Trello.** The board link is at the top of this README.
+
 ## API Endpoints
 
 All endpoints are under `/v1`. Every endpoint except `POST /v1/clients` needs an `X-API-Key` header holding the API key of a registered client. A client can only reach its own data: its key must match the `client_id` in the URL. Errors are returned as JSON in the form `{"error": "<message>"}`.
@@ -501,11 +526,11 @@ Response (`200`):
 
 ## Style Checking Report
 
-We used the tool "checkstyle" to check the style of our code and generate style checking reports. Here is the report as of the day of 10/26/2026 ![Project Screenshot](reports/checkstylereport.png)
+We used the tool "checkstyle" to check the style of our code and generate style checking reports. Here is the report as of 12/07/2026: 70 files checked with 0 warnings and 0 errors. ![Project Screenshot](reports/checkstylereport.png)
 
 ## Branch Coverage Reporting
 
-We used JaCoCo to perform branch analysis in order to see the branch coverage of the relevant code within the code base. See below for screenshots demonstrating output. ![Project Screenshot](reports/jacocoreport.png)
+We used JaCoCo to perform branch analysis in order to see the branch coverage of the relevant code within the code base. See below for the report as of 12/07/2026: 91% branch coverage (432 of 473 branches) and 97% instruction coverage. CI fails the build if branch coverage drops below 80%. ![Project Screenshot](reports/jacocoreport.png)
 
 ## Bug Testing
 Utilized PMD for MacOS to squash bugs (https://pmd.github.io/). 
@@ -514,7 +539,7 @@ Within the `MealPlanningService` folder run this in terminal: `pmd check -d src 
 
 ## Static Code Analysis
 
-We used PMD to perform static analysis on our codebase, see below for the most recent output. ![Project Screenshot](reports/pmdreport.png)
+We used PMD to perform static analysis on our codebase, see below for the report as of 12/07/2026: PMD 7.28.0 with the quickstart ruleset found no problems. ![Project Screenshot](reports/pmdreport.png)
 
 ## Meal-plan generator review
 
@@ -570,6 +595,7 @@ Did not use AI in creation of code, tests, or README documentation.
 ## Third-Party Code & Data
 * Food Recipes used for food_recipes.json: https://www.kaggle.com/datasets/sarthak71/food-recipes
 * Ingredient nutrition used for ingredient_nutrients.json: USDA FoodData Central, SR Legacy dataset (April 2018), https://fdc.nal.usda.gov
+* Maven Wrapper (`MealPlanningService/mvnw`, `mvnw.cmd` and `.mvn/wrapper/`), version 3.3.4, from the Apache Maven project under the Apache License 2.0: https://maven.apache.org/tools/wrapper/. It downloads Maven 3.10.0 so the project builds without a local Maven install.
 
 ## Tools Used
 
@@ -577,7 +603,7 @@ This section includes notes on tools and technologies used in building this proj
 
 * GitHub Actions CI
     * This is enabled via the "Actions" tab on GitHub.
-    * Currently, this just runs a Maven build to make sure the code builds on branch 'main'.
+    * Runs on every push and pull request to `main`. It runs `mvn clean verify`, which checks style with Checkstyle, runs all JUnit tests, fails if JaCoCo branch coverage is below 80%, and fails on PMD violations. It then generates the Checkstyle report, starts the service on fresh data files, and runs the Postman collection with Newman.
 * Build and dependency manager: Maven
     * Handles Spring Boot dependencies and plugins (JaCoCo, Checkstyle, PMD) in one pom.xml.
 * Mocking framework: Mockito
