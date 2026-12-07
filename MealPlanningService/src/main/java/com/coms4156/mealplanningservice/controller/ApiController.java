@@ -1,6 +1,7 @@
 package com.coms4156.mealplanningservice.controller;
 
 import com.coms4156.mealplanningservice.mealplan.UpdateMealplanRequest;
+import com.coms4156.mealplanningservice.model.CatalogRecipe;
 import com.coms4156.mealplanningservice.model.Client;
 import com.coms4156.mealplanningservice.model.ClientLibrary;
 import com.coms4156.mealplanningservice.model.ClientResponse;
@@ -11,6 +12,7 @@ import com.coms4156.mealplanningservice.model.MealPlan;
 import com.coms4156.mealplanningservice.service.DuplicateClientException;
 import com.coms4156.mealplanningservice.service.MealPlanningService;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -153,6 +155,33 @@ public final class ApiController {
   }
 
   /**
+   * List Recipes in a Client's Library.
+   *
+   * @param clientId the client ID
+   * @param apiKey the API key
+   * @return the recipes in the clients' library
+   * @throws IOException if an I/O error occurs
+   */
+  @GetMapping("/clients/{client_id}/recipes")
+  public ResponseEntity<?> listRecipesFromClientLibrary(
+    @RequestHeader(value = "X-API-Key", required = false) final String apiKey,
+    @PathVariable("client_id") final String clientId) throws IOException {
+    Optional<Client> caller = mealPlanningService.authenticate(apiKey);
+    if (caller.isEmpty()) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+              .body(Map.of("error", "a valid X-API-Key header is required"));
+    }
+    if (!clientId.equals(caller.get().getId())) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN)
+              .body(Map.of("error", "this API key cannot access that client"));
+    }
+    List<CatalogRecipe> recipes = mealPlanningService
+            .listRecipesInLibrary(clientId);
+
+    return ResponseEntity.ok(recipes);
+  }
+
+  /**
    * Saves a recipe to the client's library.
    *
    * @param recipeId the recipe ID
@@ -187,6 +216,39 @@ public final class ApiController {
       }
       return ResponseEntity.status(HttpStatus.NOT_FOUND)
           .body(Map.of("error", msg));
+    }
+  }
+
+  /**
+   * Removes a recipe from the client's library.
+   *
+   * @param recipeId the recipe ID
+   * @param clientId the client ID
+   * @param apiKey   the API key
+   * @return the removed recipe
+   * @throws IOException if an I/O error occurs
+   */
+  @DeleteMapping("/clients/{client_id}/recipes/{recipe_id}")
+  public ResponseEntity<?> removeRecipeFromClientLibrary(
+      @RequestHeader(value = "X-API-Key", required = false) final String apiKey,
+      @PathVariable("client_id") final String clientId,
+      @PathVariable("recipe_id") final String recipeId) throws IOException {
+    Optional<Client> caller = mealPlanningService.authenticate(apiKey);
+    if (caller.isEmpty()) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+              .body(Map.of("error", "a valid X-API-Key header is required"));
+    }
+    if (!clientId.equals(caller.get().getId())) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN)
+              .body(Map.of("error", "this API key cannot access that client"));
+    }
+    try {
+      CatalogRecipe removed = mealPlanningService
+          .removeRecipeFromLibrary(clientId, recipeId);
+      return ResponseEntity.ok(removed);
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND)
+              .body(Map.of("error", e.getMessage()));
     }
   }
 
