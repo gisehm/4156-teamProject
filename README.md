@@ -75,6 +75,20 @@ For `POST /v1/clients` and `POST /v1/clients/{client_id}/recipes`, the collectio
 
 Recipes in a client's meal plan are also in its library, so `POST /recipes` skips them for that client. That's why the boundary requests run as client B.
 
+The independent `4. POST mealplan boundaries` folder registers its own fresh client.
+It checks day/week plans, daily calories and preparation limits, the two-day
+no-repeat window, and POST → GET equality. For each numeric limit it tries zero,
+negative, decimal, string and overflowing values (400). The valid limits of 1
+and the maximum calorie integer are unfillable with the bundled catalog (422);
+the maximum preparation integer remains valid (201). A final GET verifies that
+rejected POSTs did not modify the earlier week plan. This does not establish that
+every object in the storage bucket was unchanged.
+
+Run only this folder against a local or hosted service with:
+`newman run MealPlanningService/postman/MealPlanningService.postman_collection.json --folder "4. POST mealplan boundaries" --env-var baseUrl=<service-url>`.
+Use the ordinary local/cloud profile and the real catalog. API keys are generated
+at runtime; do not export them into the committed collection.
+
 1. Start the service with the `local` profile and a private data folder containing `clients.json`, `mealplans.json` and `libraries.json` (each initially `[]`), plus a copy of the bundled `food_recipes.json`, so the committed seed data is not changed:
    `java -jar target/MealPlanningService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --storage.local-directory=/absolute/path/to/private-data --server.address=127.0.0.1 --server.port=8080`
 2. Import the collection into Postman and run it with the Collection Runner, or from the command line: `newman run MealPlanningService/postman/MealPlanningService.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080`
