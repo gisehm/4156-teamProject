@@ -214,6 +214,44 @@ Response (`200`, description shortened):
 | `{"meal_type":"lunch","diet_type":["keto"]}` | 400 `{"error":"unsupported diet_type: keto"}` | Only the listed tags are supported (they are case-sensitive) |
 | `{"meal_type":"brunch"}` | 404 `{"error":"no recipe matches the constraints"}` | No catalog recipe has that meal type |
 
+### POST /v1/clients/{client_id}/recipes/{recipe_id}
+
+Saves a recipe to the client's library. The `recipe_id` comes from the `recipe_id` field returned by `POST /v1/clients/{client_id}/recipes`.
+
+**Inputs**
+
+| Where | Name | Description |
+| --- | --- | --- |
+| Header | `X-API-Key` | The API key of the client in the path |
+| Path | `client_id` | The ID of the client whose library to update |
+| Path | `recipe_id` | The ID of the recipe to save |
+
+**Output (200)**: the client's updated library as JSON, with `clientId` and `catalogIds` (a list of saved recipe IDs including the one just added).
+
+**Side effects**: the recipe ID is added to the client's entry in `libraries.json`. If the client has no library entry yet, one is created.
+
+**Status codes**
+
+| Code | When |
+| --- | --- |
+| 200 | The recipe was saved |
+| 401 | The `X-API-Key` header is missing or is not a registered key |
+| 403 | The key is valid but belongs to a different client than `client_id` in the path |
+| 404 | The `recipe_id` is not in the catalog |
+| 409 | The recipe is already in the client's library |
+| 500 | A storage file could not be read or written |
+
+**Call order**: register the client first, then find a recipe with `POST /v1/clients/{client_id}/recipes` to get a valid `recipe_id`.
+
+**Ways it should not work** (each returns an error and changes nothing):
+
+| Request | Result | Why |
+| --- | --- | --- |
+| No `X-API-Key` header, or an unknown key | 401 `{"error":"a valid X-API-Key header is required"}` | The service cannot tell who is asking |
+| A valid key from client B on client A's URL | 403 `{"error":"this API key cannot access that client"}` | A client may only modify its own library |
+| A `recipe_id` not in the catalog | 404 `{"error":"The recipe that was requested was not found."}` | There is nothing to save |
+| A `recipe_id` already in the library | 409 `{"error":"The recipe is already added to the list."}` | Duplicates are not allowed |
+
 ### GET /v1/clients/{client_id}/recipes
 
 Returns all recipes saved in the client's library.
@@ -225,7 +263,7 @@ Returns all recipes saved in the client's library.
 | Header | `X-API-Key` | The API key of the client in the path |
 | Path | `client_id` | The ID of the client whose library to list |
 
-**Output (200)**: a JSON array of catalog recipes. Each element has `id`, `name`, `url`, `description`, `course`, `diet`, `total_time`, and `ingredients`. Returns an empty array `[]` if the library has no saved recipes.
+**Output (200)**: a JSON array of catalog recipes. Each element has `id`, `name`, `url`, `description`, `course`, `diet`, `total_time`, `ingredients` (a `|`-separated string of ingredient names), and `instructions`. Returns an empty array `[]` if the library has no saved recipes.
 
 **Side effects**: none. This is a read-only call.
 
@@ -259,7 +297,7 @@ Removes a recipe from the client's library. Returns the removed recipe.
 | Path | `client_id` | The ID of the client whose library to update |
 | Path | `recipe_id` | The ID of the recipe to remove |
 
-**Output (200)**: the removed catalog recipe as JSON, with `id`, `name`, `url`, `description`, `course`, `diet`, `total_time`, and `ingredients`.
+**Output (200)**: the removed catalog recipe as JSON, with `id`, `name`, `url`, `description`, `course`, `diet`, `total_time`, `ingredients` (a `|`-separated string of ingredient names), and `instructions`.
 
 **Side effects**: the recipe ID is removed from the client's entry in `libraries.json`.
 
@@ -281,8 +319,8 @@ Removes a recipe from the client's library. Returns the removed recipe.
 | --- | --- | --- |
 | No `X-API-Key` header, or an unknown key | 401 `{"error":"a valid X-API-Key header is required"}` | The service cannot tell who is asking |
 | A valid key from client B on client A's URL | 403 `{"error":"this API key cannot access that client"}` | A client may only modify its own library |
-| A `recipe_id` not in the catalog | 404 `{"error":"The recipe that was requested was not found."}` | Nothing to remove |
-| A `recipe_id` in the catalog but not in the client's library | 404 `{"error":"The recipe is not in the client's library."}` | Recipe was never saved |
+| A `recipe_id` not in the catalog | 404 `{"error":"The recipe was not found."}` | Nothing to remove |
+| A `recipe_id` in the catalog but not in the client's library | 404 `{"error":"The client library does not have this recipe in it."}` | Recipe was never saved |
 
 ### POST /v1/clients/{client_id}/mealplan
 
