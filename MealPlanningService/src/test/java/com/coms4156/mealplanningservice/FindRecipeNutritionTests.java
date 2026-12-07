@@ -103,6 +103,22 @@ class FindRecipeNutritionTests {
   }
 
   @Test
+  void maxCaloriesIncludesRecipesAtTheLimit() throws Exception {
+    // L-mid is exactly 180 kcal, so it is allowed and closest to the limit.
+    assertEquals("L-mid", findId(lunch(180, null)));
+  }
+
+  @Test
+  void maxCaloriesOneBelowARecipeExcludesIt() throws Exception {
+    assertEquals("L-chicken", findId(lunch(179, null)));
+  }
+
+  @Test
+  void maxCaloriesOfOneIsValidButMatchesNothing() throws Exception {
+    assertTrue(service.findRecipe(lunch(1, null)).isEmpty());
+  }
+
+  @Test
   void highProteinAndLowCarbUseEnergyShares() throws Exception {
     assertEquals("L-chicken", findId(lunch(300, List.of("high_protein"))));
     assertEquals("L-chicken", findId(lunch(300, List.of("low_carb"))));

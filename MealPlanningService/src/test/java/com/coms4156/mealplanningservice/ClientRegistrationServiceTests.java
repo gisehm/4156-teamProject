@@ -130,6 +130,21 @@ class ClientRegistrationServiceTests {
   }
 
   @Test
+  void registerClientRejectsEmptyName() {
+    assertThrows(
+        IllegalArgumentException.class, () -> service.registerClient(""));
+    verifyNoInteractions(storageService);
+  }
+
+  @Test
+  void registerClientAcceptsOneCharacterName() throws Exception {
+    when(storageService.readFile("clients.json")).thenReturn("[]");
+
+    assertEquals("A", service.registerClient("A").getName());
+    assertEquals("A", captureWrittenClients().get(0).getName());
+  }
+
+  @Test
   void registerClientSkipsStoredClientsWithoutName() throws Exception {
     when(storageService.readFile("clients.json")).thenReturn(
         "[{\"id\":\"client-0\",\"apiKey\":\"key-0\"}]");

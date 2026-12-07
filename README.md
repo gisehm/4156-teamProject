@@ -66,9 +66,31 @@ Specific Tests confirming proper returning of HTTP status codes and content type
 
 The collection is `MealPlanningService/postman/MealPlanningService.postman_collection.json`. It registers two clients, then checks the success, 400, 401, 403, 404 and 409 responses of the client, meal plan and recipe endpoints, with assertions on each status code and, for errors, the message. The requests depend on each other (client A and B, then the plan), so run them in order.
 
+For `POST /v1/clients` and `POST /v1/clients/{client_id}/recipes`, the collection also checks the input partitions and boundaries:
+- Names: empty, null, padded with spaces (trimmed), one character, and a duplicate typed in another case.
+- 400 errors: malformed JSON, zero limits, a capitalised diet tag and an unsupported allergen.
+- 404: an unknown meal type.
+- The 4-minute prep time and 160 kcal limits, which match the fastest breakfast exactly, each tried with the value one below.
+- A find → save → find flow: once client A saves a recipe, the same search returns a different recipe for A but still returns the saved one to client B.
+
+Recipes in a client's meal plan are also in its library, so `POST /recipes` skips them for that client. That's why the boundary requests run as client B.
+
 1. Start the service with the `local` profile and a private data folder containing `clients.json`, `mealplans.json` and `libraries.json` (each initially `[]`), plus a copy of the bundled `food_recipes.json`, so the committed seed data is not changed:
    `java -jar target/MealPlanningService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --storage.local-directory=/absolute/path/to/private-data --server.address=127.0.0.1 --server.port=8080`
 2. Import the collection into Postman and run it with the Collection Runner, or from the command line: `newman run MealPlanningService/postman/MealPlanningService.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080`
+
+## Test Types for Client Registration and Recipe Search
+
+The tests for `POST /v1/clients`, `POST /v1/clients/{client_id}/recipes` and the nutrition estimates come in four kinds:
+
+| Type | Test classes | What they cover |
+|---|---|---|
+| Unit | `ClientRegistrationServiceTests`, `FindRecipeServiceTests`, `FindRecipeNutritionTests`, `NutritionServiceTests` | One class at a time, with its collaborators mocked: `MealPlanningService` with `StorageService` mocked and a fixed nutrient table, and `NutritionService` with `UsdaClient` mocked. They cover the valid and invalid partitions of every request field and the values at and next to each boundary, such as a 10-minute limit including a 10-minute recipe, 9 excluding it, and 0 being rejected. |
+| Unit (controller) | `ClientRegistrationControllerTests`, `FindRecipeControllerTests` | `ApiController` through MockMvc, with `MealPlanningService` mocked: JSON field names and the 200/201, 400, 401, 403, 404 and 409 responses. |
+| Internal integration | `FindRecipeLibraryFlowTests`, `FullFlowIntegrationTests` | Both start the whole application on a random port and call it over HTTP. The real controller, service, nutrition table and `LocalFileStorageService` work together on the bundled recipe catalog, in a temporary data folder. `FindRecipeLibraryFlowTests` checks that a client registers, finds a recipe, saves it with `POST /recipes/{recipe_id}`, and then gets a different recipe from the same search, or a 404 once every match is saved. `FullFlowIntegrationTests` checks that registration writes the client to `clients.json`, rejects a duplicate name in another case (409) and a blank name (400) without changing the file, and keeps the client after a restart (see "Integration Tests" above). Run one class from the `MealPlanningService` folder with `./mvnw test -Dtest=FindRecipeLibraryFlowTests`. |
+| External integration | `FoodDataCentralClientTests` | `FoodDataCentralClient` against a local HTTP server that answers like the USDA FoodData Central search API: the request it sends, how it reads nutrients from the response, and how it handles errors and missing data. A local server keeps the tests offline and lets them run without a USDA API key. |
+
+The Postman collection (previous section) tests the same two endpoints as a client would, against the running service in CI.
 
 ## API Endpoints
 
@@ -360,15 +382,24 @@ Did not use AI in creating most of the features and main code files. Used AI (Cl
 Token usage (Claude Sonnet 5.5 and Claude Opus 5.5): about 75K output tokens and 13M input tokens, mostly cached context re-read on each turn.
 
 ### Yerzhan Abeyev
-Did not use AI in creating most of the features and main code files. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. Example prompts (simplified):
+Did not use AI in creating most of the features and main code files. Used AI (Claude Opus 5.5) only to help write a few unit tests and part of the README documentation. In iteration 2 also used it to:
+* write additional partition and boundary test cases for my endpoints;
+* help add the rule that `POST /recipes` skips recipes already saved in the client's library;
+* add Postman requests that check the new behavior and the input boundaries.
+
+Example prompts (simplified):
 * "Fix the Checkstyle errors in my test files (missing Javadoc comments on fields, a line longer than 80 characters)."
 * "Add unit tests for the uncovered branches in my client registration and find-recipe code (null or blank names, a missing request body, vegan and vegetarian diet edge cases, empty ingredient lists)."
 * "Document POST /v1/clients and POST /v1/clients/{client_id}/recipes in the README: inputs, output, side effects, status codes, call order and an example scenario."
 * "Write a Python script that maps each recipe ingredient to a USDA FoodData Central food and a standard portion, and saves the nutrition values to a JSON file the service can read."
+* "Review the following assignment requirements and tell me what still needs to be done in my part to satisfy them in the README."
+* "Write a few additional test cases for valid and invalid equivalence partitions and boundary values of POST /v1/clients and POST /v1/clients/{client_id}/recipes."
+* "Help me make POST /v1/clients/{client_id}/recipes skip recipes the client has already saved to its library, without changing the save endpoint."
+* "Add Postman requests that check the new skip behavior and the boundaries of my endpoints, and run them with Newman like CI does."
 
 Also used AI to write the Python script that copies the ingredient nutrition data from the USDA FoodData Central dataset (`MealPlanningService/scripts/build_ingredient_nutrients.py`).
 
-Token usage (Claude Opus 5.5): about 77K output tokens and 17.1M input tokens, mostly cached context re-read on each turn.
+Token usage (Claude Opus 5.5): about 380K output tokens and 150M input tokens, mostly cached context re-read on each turn.
 
 ### Ashton Damond Lollis
 
