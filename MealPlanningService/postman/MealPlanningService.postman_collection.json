@@ -423,7 +423,7 @@
       "name": "2. Meal plans",
       "item": [
         {
-          "name": "POST mealplan (needs mealplan-demo profile)",
+          "name": "POST mealplan day",
           "request": {
             "method": "POST",
             "header": [
@@ -450,7 +450,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"time_frame\":\"day\",\"max_calories\":1000,\"diet_type\":[\"vegetarian\"],\"allergens\":[\"peanuts\"],\"max_prep_time_mins\":40}"
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1000,\n  \"diet_type\": [\n    \"vegetarian\"\n  ],\n  \"allergens\": [\n    \"peanuts\"\n  ],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -581,7 +586,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"time_frame\":\"month\"}"
+              "raw": "{\n  \"time_frame\": \"month\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -590,7 +600,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies time_frame\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"time_frame must be day or week\");",
+                  "});"
                 ]
               }
             }
@@ -2935,6 +2948,1102 @@
           ]
         }
       ]
+    },
+    {
+      "name": "4. POST mealplan boundaries",
+      "description": "Run this folder in order on its own. It registers a unique client, checks day/week plans, numeric parsing boundaries and valid-but-unfillable constraints, then reads back the saved week plan. Uses the real catalog with ordinary local or cloud startup, not the mealplan-demo fixtures.",
+      "item": [
+        {
+          "name": "Register POST boundary client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients"
+              ]
+            },
+            "description": "Creates a fresh test-only client. Credentials remain in runtime variables, not the collection file.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"jg5014-postman-{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"postBoundaryClientId\");",
+                  "pm.collectionVariables.unset(\"postBoundaryApiKey\");",
+                  "pm.collectionVariables.unset(\"postBoundaryWeekPlanId\");",
+                  "pm.collectionVariables.unset(\"postBoundaryWeekPlanJson\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "const client = pm.response.json();",
+                  "pm.test(\"registration provides a client ID and API key\", () => {",
+                  "  pm.expect(typeof client.client_id === \"string\" && client.client_id.length > 0).to.eql(true);",
+                  "  pm.expect(typeof client.api_key === \"string\" && client.api_key.length > 0).to.eql(true);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"postBoundaryClientId\", client.client_id);",
+                  "  pm.collectionVariables.set(\"postBoundaryApiKey\", client.api_key);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST day mealplan - one day",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "pm.test(\"plan has a UUID and the correct owner\", () => {",
+                  "  pm.expect(plan.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(plan.clientId).to.eql(pm.collectionVariables.get(\"postBoundaryClientId\"));",
+                  "});",
+                  "pm.test(\"saved constraints and exact day count match the request\", () => {",
+                  "  pm.expect(plan.timeFrame).to.eql(input.time_frame);",
+                  "  pm.expect(plan.maxCalories).to.eql(input.max_calories);",
+                  "  pm.expect(plan.maxPrepTimeMins).to.eql(input.max_prep_time_mins);",
+                  "  pm.expect(plan.diet).to.eql(input.diet_type);",
+                  "  pm.expect(plan.allergens).to.eql(input.allergens);",
+                  "  pm.expect(plan.schedule).to.have.length(1);",
+                  "});",
+                  "pm.test(\"real catalog meals meet the daily calorie and per-recipe time limits\", () => {",
+                  "  const slots = [\"breakfast\", \"lunch\", \"dinner\"];",
+                  "  plan.schedule.forEach(day => {",
+                  "    let calories = 0;",
+                  "    slots.forEach(slot => {",
+                  "      const meal = day[slot];",
+                  "      pm.expect(meal.sourceRecipeId).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(meal.sourceRecipeId.startsWith(\"demo-\")).to.eql(false);",
+                  "      pm.expect(meal.mealType).to.eql(slot.toUpperCase());",
+                  "      pm.expect(meal.calories).to.be.a(\"number\").and.above(0);",
+                  "      pm.expect(meal.totalTimeMinutes).to.be.above(0).and.at.most(input.max_prep_time_mins);",
+                  "      calories += meal.calories;",
+                  "    });",
+                  "    pm.expect(calories).to.be.at.least(input.max_calories * 0.8).and.at.most(input.max_calories);",
+                  "  });",
+                  "});",
+                  "pm.test(\"recipes from the preceding two days are not repeated\", () => {",
+                  "  const ids = day => [day.breakfast, day.lunch, day.dinner].map(meal => meal.sourceRecipeId);",
+                  "  plan.schedule.forEach((day, index) => {",
+                  "    const previous = plan.schedule.slice(Math.max(0, index - 2), index).flatMap(ids);",
+                  "    ids(day).forEach(id => pm.expect(previous).to.not.include(id));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST week mealplan - seven days",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"week\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "pm.test(\"plan has a UUID and the correct owner\", () => {",
+                  "  pm.expect(plan.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(plan.clientId).to.eql(pm.collectionVariables.get(\"postBoundaryClientId\"));",
+                  "});",
+                  "pm.test(\"saved constraints and exact day count match the request\", () => {",
+                  "  pm.expect(plan.timeFrame).to.eql(input.time_frame);",
+                  "  pm.expect(plan.maxCalories).to.eql(input.max_calories);",
+                  "  pm.expect(plan.maxPrepTimeMins).to.eql(input.max_prep_time_mins);",
+                  "  pm.expect(plan.diet).to.eql(input.diet_type);",
+                  "  pm.expect(plan.allergens).to.eql(input.allergens);",
+                  "  pm.expect(plan.schedule).to.have.length(7);",
+                  "});",
+                  "pm.test(\"real catalog meals meet the daily calorie and per-recipe time limits\", () => {",
+                  "  const slots = [\"breakfast\", \"lunch\", \"dinner\"];",
+                  "  plan.schedule.forEach(day => {",
+                  "    let calories = 0;",
+                  "    slots.forEach(slot => {",
+                  "      const meal = day[slot];",
+                  "      pm.expect(meal.sourceRecipeId).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(meal.sourceRecipeId.startsWith(\"demo-\")).to.eql(false);",
+                  "      pm.expect(meal.mealType).to.eql(slot.toUpperCase());",
+                  "      pm.expect(meal.calories).to.be.a(\"number\").and.above(0);",
+                  "      pm.expect(meal.totalTimeMinutes).to.be.above(0).and.at.most(input.max_prep_time_mins);",
+                  "      calories += meal.calories;",
+                  "    });",
+                  "    pm.expect(calories).to.be.at.least(input.max_calories * 0.8).and.at.most(input.max_calories);",
+                  "  });",
+                  "});",
+                  "pm.test(\"recipes from the preceding two days are not repeated\", () => {",
+                  "  const ids = day => [day.breakfast, day.lunch, day.dinner].map(meal => meal.sourceRecipeId);",
+                  "  plan.schedule.forEach((day, index) => {",
+                  "    const previous = plan.schedule.slice(Math.max(0, index - 2), index).flatMap(ids);",
+                  "    ids(day).forEach(id => pm.expect(previous).to.not.include(id));",
+                  "  });",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"postBoundaryWeekPlanId\", plan.id);",
+                  "  pm.collectionVariables.set(\"postBoundaryWeekPlanJson\", JSON.stringify(plan));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET week mealplan matches POST",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan/{{postBoundaryWeekPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan",
+                "{{postBoundaryWeekPlanId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"GET returns exactly the saved week plan\", () => {",
+                  "  const saved = JSON.parse(pm.collectionVariables.get(\"postBoundaryWeekPlanJson\"));",
+                  "  pm.expect(pm.response.json()).to.deep.eql(saved);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST day mealplan - maximum integer prep limit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "2147483647 is a valid positive 32-bit integer and must not be truncated or rejected as overflow.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 2147483647\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "pm.test(\"plan has a UUID and the correct owner\", () => {",
+                  "  pm.expect(plan.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(plan.clientId).to.eql(pm.collectionVariables.get(\"postBoundaryClientId\"));",
+                  "});",
+                  "pm.test(\"saved constraints and exact day count match the request\", () => {",
+                  "  pm.expect(plan.timeFrame).to.eql(input.time_frame);",
+                  "  pm.expect(plan.maxCalories).to.eql(input.max_calories);",
+                  "  pm.expect(plan.maxPrepTimeMins).to.eql(input.max_prep_time_mins);",
+                  "  pm.expect(plan.diet).to.eql(input.diet_type);",
+                  "  pm.expect(plan.allergens).to.eql(input.allergens);",
+                  "  pm.expect(plan.schedule).to.have.length(1);",
+                  "});",
+                  "pm.test(\"real catalog meals meet the daily calorie and per-recipe time limits\", () => {",
+                  "  const slots = [\"breakfast\", \"lunch\", \"dinner\"];",
+                  "  plan.schedule.forEach(day => {",
+                  "    let calories = 0;",
+                  "    slots.forEach(slot => {",
+                  "      const meal = day[slot];",
+                  "      pm.expect(meal.sourceRecipeId).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(meal.sourceRecipeId.startsWith(\"demo-\")).to.eql(false);",
+                  "      pm.expect(meal.mealType).to.eql(slot.toUpperCase());",
+                  "      pm.expect(meal.calories).to.be.a(\"number\").and.above(0);",
+                  "      pm.expect(meal.totalTimeMinutes).to.be.above(0).and.at.most(input.max_prep_time_mins);",
+                  "      calories += meal.calories;",
+                  "    });",
+                  "    pm.expect(calories).to.be.at.least(input.max_calories * 0.8).and.at.most(input.max_calories);",
+                  "  });",
+                  "});",
+                  "pm.test(\"recipes from the preceding two days are not repeated\", () => {",
+                  "  const ids = day => [day.breakfast, day.lunch, day.dinner].map(meal => meal.sourceRecipeId);",
+                  "  plan.schedule.forEach((day, index) => {",
+                  "    const previous = plan.schedule.slice(Math.max(0, index - 2), index).flatMap(ids);",
+                  "    ids(day).forEach(id => pm.expect(previous).to.not.include(id));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_calories - zero",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 0,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_calories and max_prep_time_mins must be positive integers\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_calories - negative",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": -1,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_calories and max_prep_time_mins must be positive integers\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_calories - decimal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800.5,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_calories must be a positive 32-bit integer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_calories - numeric string",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": \"1800\",\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_calories must be a positive 32-bit integer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_calories - integer overflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 2147483648,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_calories must be a positive 32-bit integer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_prep_time_mins - zero",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_calories and max_prep_time_mins must be positive integers\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_prep_time_mins - negative",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_calories and max_prep_time_mins must be positive integers\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_prep_time_mins - decimal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_prep_time_mins must be a positive 32-bit integer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_prep_time_mins - numeric string",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": \"40\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_prep_time_mins must be a positive 32-bit integer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST max_prep_time_mins - integer overflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "Only this limit differs from the otherwise valid day request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 2147483648\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error identifies the invalid limit\", () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"max_prep_time_mins must be a positive 32-bit integer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST minimum calorie limit - unfillable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "1 is a valid integer, but three positive-calorie meals cannot fit under a 1 kcal daily cap.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 422 for valid but unfillable constraints\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"the first failed day is Monday\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.failed_day).to.eql(\"monday\");",
+                  "  pm.expect(error.error).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error).to.not.have.property(\"schedule\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST maximum calorie limit - unfillable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "The upper integer boundary parses successfully; the real catalog cannot reach the 80% daily minimum.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 2147483647,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 422 for valid but unfillable constraints\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"the first failed day is Monday\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.failed_day).to.eql(\"monday\");",
+                  "  pm.expect(error.error).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error).to.not.have.property(\"schedule\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST minimum prep limit - unfillable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan"
+              ]
+            },
+            "description": "1 is a valid integer. The bundled real catalog has no complete three-meal day at or below 1 minute per recipe.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"time_frame\": \"day\",\n  \"max_calories\": 1800,\n  \"diet_type\": [],\n  \"allergens\": [],\n  \"max_prep_time_mins\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 422 for valid but unfillable constraints\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"the first failed day is Monday\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.failed_day).to.eql(\"monday\");",
+                  "  pm.expect(error.error).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error).to.not.have.property(\"schedule\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET week mealplan unchanged after rejected POSTs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{postBoundaryApiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/clients/{{postBoundaryClientId}}/mealplan/{{postBoundaryWeekPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "clients",
+                "{{postBoundaryClientId}}",
+                "mealplan",
+                "{{postBoundaryWeekPlanId}}"
+              ]
+            },
+            "description": "Checks that the earlier saved plan was not modified. This HTTP check alone does not prove the entire storage bucket was unchanged."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"GET returns exactly the saved week plan\", () => {",
+                  "  const saved = JSON.parse(pm.collectionVariables.get(\"postBoundaryWeekPlanJson\"));",
+                  "  pm.expect(pm.response.json()).to.deep.eql(saved);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -2985,6 +4094,22 @@
     {
       "key": "baseUrl",
       "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "postBoundaryClientId",
+      "value": ""
+    },
+    {
+      "key": "postBoundaryApiKey",
+      "value": ""
+    },
+    {
+      "key": "postBoundaryWeekPlanId",
+      "value": ""
+    },
+    {
+      "key": "postBoundaryWeekPlanJson",
+      "value": ""
     }
   ]
 }
