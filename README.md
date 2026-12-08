@@ -27,17 +27,50 @@ The endpoints are listed below in the "API Endpoints" section, with brief descri
 
 ## Running a Cloud based Instance
 
-Service can be deployed using Google Cloud Run. Here is what you need to do:
-- Service URL: https://meal-planning-service-441033941199.us-east1.run.app
+Service URL: https://meal-planning-service-441033941199.us-east1.run.app
 
-1. Before running, make sure your gcloud account is authenticated and the project ID is set by running the following:
-    1. `gcloud auth login` This should lead you to login
-    2. `gcloud config set project meal-planning-service-516517`
-2. Go to the MealPlanningService Directory
-    1. `cd MealPlanningService`
-3. Deploy to Cloud Run using Dockerfile.
-    1. `gcloud run deploy meal-planning-service --source . --region us-east1 --allow-unauthenticated`
-4. Enjoy!
+The application defaults to the `local` profile, which uses local files.
+On December 7, 2026, Giselle confirmed the team's bucket is `mps_data` and
+reported deploying with `SPRING_PROFILES_ACTIVE=prod` and
+`GCS_BUCKET_NAME=mps_data`.
+
+Both `prod` and `cloud` select `GcsStorageService`, whose profile condition is
+`!test & !local`. Keep `local`, `test` and `mealplan-demo` out of the active
+profiles for this deployment so it uses GCS and the real recipe catalog.
+
+The configured Cloud Run runtime service account must be able to read, create
+and replace objects in that bucket. The Google Storage SDK uses application-default
+credentials from this runtime identity; `gcloud auth login` authenticates the
+deployer and does not grant the running service access to the bucket. At startup,
+the GCS adapter initializes missing `clients.json`, `food_recipes.json`,
+`mealplans.json` and `libraries.json` from the bundled data and preserves existing
+objects.
+
+To deploy with those profile and bucket settings from the repository root:
+
+```bash
+gcloud auth login
+gcloud config set project meal-planning-service-516517
+cd MealPlanningService
+gcloud run deploy meal-planning-service --source . --region us-east1 \
+  --allow-unauthenticated \
+  --update-env-vars="SPRING_PROFILES_ACTIVE=prod,GCS_BUCKET_NAME=mps_data"
+```
+
+This example uses `--update-env-vars` to keep other configured environment
+variables; the reported deployment command used `--set-env-vars` with the same
+profile and bucket values. The Dockerfile
+does not set the storage profile or bucket, so these settings belong to the
+Cloud Run revision. Public Cloud Run access still requires an application
+`X-API-Key` on every endpoint except client registration.
+
+The profile and bucket values above are maintainer-reported deployment settings.
+The revision receiving traffic, its environment, runtime service account and
+bucket permissions have not been independently inspected for this guide.
+See [GCS startup and verification scope](MealPlanningService/docs/mealplan-post-local.md#gcs-startup-and-verification-scope)
+for the local ADC setup and SDK test scope, and Google's guides to
+[environment variables](https://cloud.google.com/run/docs/configuring/services/environment-variables)
+and [service identity](https://cloud.google.com/run/docs/securing/service-identity).
 
 ## Clients
 
@@ -421,12 +454,15 @@ Removes a recipe from the client's library. Returns the removed recipe.
 
 POST creates a day or week from the real recipe catalog and the shared
 standard-portion nutrition estimates. It uses local files under `local`,
-or the configured GCS bucket under `cloud`. The request uses
+or the configured GCS bucket under `prod` or `cloud`. The request uses
 `time_frame`, `max_calories`, `diet_type`, `allergens`, and
 `max_prep_time_mins`; the response uses the shared model's camelCase fields.
 After generating the full schedule, it caches selected catalog IDs in the
 client's `libraries.json` entry and appends the shared `MealPlan` to
 `mealplans.json`. The returned `id` can be passed directly to GET below.
+Every selected recipe must satisfy all requested diet tags. If the catalog
+cannot produce a feasible schedule, POST returns 422 with `failed_day`;
+valid request fields alone do not guarantee a plan.
 Explicit `local,mealplan-demo` still selects the synthetic fixture provider.
 See [POST setup, contract, and limitations](MealPlanningService/docs/mealplan-post-local.md),
 including estimated nutrition, 422 behavior and the JSON storage limits.

@@ -3,12 +3,13 @@
 POST is available in ordinary local and cloud startup. It reads the real
 `food_recipes.json`, uses the shared `nutritionFor(recipe)` estimates and
 saves the team's `MealPlan` through `StorageService`. Local startup selects
-files; `cloud` selects GCS. Only explicit `local,mealplan-demo` uses fixtures.
+files; `prod` and `cloud` select GCS. Only explicit `local,mealplan-demo` uses
+fixtures.
 
-The local implementation depends on Yerzhan's nutrition branch, currently
-`ab419b1`. That dependency was merged locally for testing. Before publishing
-the POST work, check whether the nutrition code has merged into `main` and
-review the resulting PR scope.
+The shared nutrition implementation and real-catalog POST integration are
+included in `main`; no separate nutrition branch is required. POST and the
+recipe endpoint use the same `nutritionFor(recipe)` calculation. For Cloud Run
+deployment settings, see the [cloud setup guide](../../README.md#running-a-cloud-based-instance).
 
 ## Contract
 
@@ -18,10 +19,10 @@ review the resulting PR scope.
 ```json
 {
   "time_frame": "week",
-  "max_calories": 1800,
-  "diet_type": ["vegan"],
-  "allergens": ["dairy"],
-  "max_prep_time_mins": 40
+  "max_calories": 1600,
+  "diet_type": ["low_fat"],
+  "allergens": [],
+  "max_prep_time_mins": 45
 }
 ```
 
@@ -34,6 +35,10 @@ restriction tags return 400.
 Diet tags: `low_fat`, `high_protein`, `low_carb`, `vegetarian`, `vegan`.
 Allergen tags: `peanuts`, `dairy`, `eggs`, `soy`, `wheat`, `tree_nuts`, `fish`,
 `shellfish`, `sesame`. Tags are case-sensitive.
+
+Diet tags are combined with AND: every selected recipe must satisfy every
+requested tag. A valid request can still return 422 if a meal type has no
+eligible recipe or no three-meal combination reaches the daily calorie band.
 
 Success returns **201** with the shared model's fields: `id`, `clientId`,
 `timeFrame`, `diet`, `allergens`, `maxCalories`, `maxPrepTimeMins`, `schedule`.
@@ -147,6 +152,9 @@ GCS uses application-default credentials (ADC). On a developer machine,
 account needs read/create/update access to the intended project bucket.
 On Cloud Run, use its configured runtime identity. Never commit credentials.
 
+The `cloud` profile below selects the same GCS adapter as the hosted deployment's
+reported `prod` profile. This local run uses a separate test bucket.
+
 From the project root, after selecting a test bucket and setting its name:
 
 ```bash
@@ -212,4 +220,23 @@ changing either plans or libraries.
 SDK-backed tests cover the complete real HTTP registration/POST/GET flow,
 GCS initialization and errors, and the documented partial-cache state when
 the library write succeeds but the final plan write fails. These use a local
-GCS JSON API stand-in. Live bucket IAM and deployment remain unverified.
+GCS JSON API stand-in. At the time of this local run, live bucket IAM and
+deployment had not been verified.
+
+## Hosted HTTP verification (December 7, 2026)
+
+Against the [hosted service](https://meal-planning-service-441033941199.us-east1.run.app),
+fresh client registration and week plans using the low-fat request above
+returned 201. A separate 2200-kcal week request with no diet or allergen
+restrictions and a 60-minute preparation limit also returned 201; GET returned
+the same plan as POST.
+
+With the 1600-kcal and 45-minute limits, requesting both `low_fat` and
+`low_carb` returned 422 with `failed_day: "monday"`. Separate recipe searches
+with those constraints returned 404 for breakfast and dinner. This result
+depends on the available catalog and nutrition estimates.
+
+The independent `4. POST mealplan boundaries` Postman folder passed all
+19 requests and 47 assertions against the hosted URL. These HTTP checks do
+not directly inspect the deployed bucket, runtime identity or IAM, and do
+not establish multi-instance consistency.
