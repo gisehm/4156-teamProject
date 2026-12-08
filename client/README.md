@@ -1,6 +1,6 @@
 # fitmeals — Fitness Meal Planner CLI
 
-A command-line client for the [Meal Planning Service](../MealPlanningService/README.md)
+A command-line client for the [Meal Planning Service](../README.md)
 that helps athletes plan meals around their workout goals.  Users pick a fitness
 goal — **bulk**, **cut**, or **maintain** — and the client automatically selects
 the right diet tags and calorie limits before querying the service.
@@ -34,6 +34,8 @@ implements the same endpoints.
 | `maintain` | *(none)* | 2200 kcal | 60 min |
 
 All presets can be overridden with `--max-calories`, `--max-prep`, or `--diet`.
+
+> **Note:** `--goal bulk --time-frame week` returns a 422 error because the recipe catalog does not have enough `high_protein` recipes to fill all 7 days. Use `--time-frame day` for the bulk goal, or override the diet with `--diet high_protein` and a higher calorie cap.
 
 ---
 
