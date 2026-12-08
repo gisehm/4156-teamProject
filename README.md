@@ -27,17 +27,48 @@ The endpoints are listed below in the "API Endpoints" section, with brief descri
 
 ## Running a Cloud based Instance
 
-Service can be deployed using Google Cloud Run. Here is what you need to do:
-- Service URL: https://meal-planning-service-441033941199.us-east1.run.app
+Service URL: https://meal-planning-service-441033941199.us-east1.run.app
 
-1. Before running, make sure your gcloud account is authenticated and the project ID is set by running the following:
-    1. `gcloud auth login` This should lead you to login
-    2. `gcloud config set project meal-planning-service-516517`
-2. Go to the MealPlanningService Directory
-    1. `cd MealPlanningService`
-3. Deploy to Cloud Run using Dockerfile.
-    1. `gcloud run deploy meal-planning-service --source . --region us-east1 --allow-unauthenticated`
-4. Enjoy!
+The application defaults to the `local` profile, which uses local files. For
+persistent cloud storage, set `SPRING_PROFILES_ACTIVE=cloud` and
+`GCS_BUCKET_NAME` to an existing bucket name (without `gs://`). Leave `local`,
+`test` and `mealplan-demo` out of the active profiles for this deployment.
+
+Select a Cloud Run runtime service account that can read, create and replace
+objects in that bucket. The Google Storage SDK uses application-default
+credentials from this runtime identity; `gcloud auth login` authenticates the
+deployer and does not grant the running service access to the bucket. At startup,
+the GCS adapter initializes missing `clients.json`, `food_recipes.json`,
+`mealplans.json` and `libraries.json` from the bundled data and preserves existing
+objects.
+
+From the repository root, replace the two placeholders with the bucket and
+runtime service account selected for the deployment, then deploy:
+
+```bash
+gcloud auth login
+gcloud config set project meal-planning-service-516517
+mealplan_bucket_name='<existing-bucket-name>'
+mealplan_runtime_service_account='<runtime-service-account-email>'
+cd MealPlanningService
+gcloud run deploy meal-planning-service --source . --region us-east1 \
+  --allow-unauthenticated \
+  --service-account="$mealplan_runtime_service_account" \
+  --update-env-vars="SPRING_PROFILES_ACTIVE=cloud,GCS_BUCKET_NAME=$mealplan_bucket_name"
+```
+
+`--update-env-vars` keeps other configured environment variables. The Dockerfile
+does not set the storage profile or bucket, so these settings belong to the
+Cloud Run revision. Public Cloud Run access still requires an application
+`X-API-Key` on every endpoint except client registration.
+
+These are configuration requirements. Confirm the bucket, runtime service
+account, its bucket permissions and the revision receiving traffic in the
+deployment's Cloud Run settings; those deployed values have not been inspected
+for this guide. See [GCS startup and verification scope](MealPlanningService/docs/mealplan-post-local.md#gcs-startup-and-verification-scope)
+for the local ADC setup and SDK test scope, and Google's guides to
+[environment variables](https://cloud.google.com/run/docs/configuring/services/environment-variables)
+and [service identity](https://cloud.google.com/run/docs/securing/service-identity).
 
 ## Running Tests
 
@@ -420,6 +451,9 @@ or the configured GCS bucket under `cloud`. The request uses
 After generating the full schedule, it caches selected catalog IDs in the
 client's `libraries.json` entry and appends the shared `MealPlan` to
 `mealplans.json`. The returned `id` can be passed directly to GET below.
+Every selected recipe must satisfy all requested diet tags. If the catalog
+cannot produce a feasible schedule, POST returns 422 with `failed_day`;
+valid request fields alone do not guarantee a plan.
 Explicit `local,mealplan-demo` still selects the synthetic fixture provider.
 See [POST setup, contract, and limitations](MealPlanningService/docs/mealplan-post-local.md),
 including estimated nutrition, 422 behavior and the JSON storage limits.
