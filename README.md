@@ -39,6 +39,13 @@ Service can be deployed using Google Cloud Run. Here is what you need to do:
     1. `gcloud run deploy meal-planning-service --source . --region us-east1 --allow-unauthenticated`
 4. Enjoy!
 
+## Clients
+
+Two independent clients are included that talk to the service over its public REST API:
+
+- **FitTrack** — React web app (workout log, food log, calorie summary, meal plans). See [`webapp/README.md`](webapp/README.md).
+- **fitmeals CLI** — Python command-line client that maps fitness goals (bulk / cut / maintain) to diet and calorie constraints. See [`client/README.md`](client/README.md).
+
 ## Running Tests
 
 The unit tests are located under the directory ```MealPlanningService/src/test/java/com/coms4156/mealplanningservice```.
@@ -598,6 +605,21 @@ Also used AI to write the Python script that copies the ingredient nutrition dat
 Token usage (Claude Opus 5.5): about 380K output tokens and 150M input tokens, mostly cached context re-read on each turn.
 
 ### Ashton Damond Lollis
+Did not use AI in creating the core service features: `GET /v1/clients/{client_id}/recipes` (list saved recipes), `POST /v1/clients/{client_id}/recipes/{recipe_id}` (save recipe to library), and `DELETE /v1/clients/{client_id}/recipes/{recipe_id}` (remove recipe from library). Used AI (Claude Code with Claude Sonnet 4.6) to verify that the unit tests written for those endpoints were correct, and to build the FitTrack React web client and its supporting tooling. Example prompts (simplified):
+
+* "Are these unit tests for my list, save, and remove recipe library endpoints correct?"
+
+* "Build a React + Vite webapp that uses the Meal Planning Service as a backend — workout log, food log, calorie summary, history, and meal plans tabs."
+* "Add a username and password login system where the frontend stores the client_id and api_key invisibly and the user only sees a username and password."
+* "Show ingredients and instructions on recipe cards, handling both the array format from find-recipe and the pipe-separated string format from the library endpoint."
+* "Add Log and Info buttons to each meal slot in the meal plan view, persisting plans to localStorage so they survive tab switches."
+* "Add date navigation to the food log so users can browse past days."
+* "Add an aggregate stats bar to the workout history tab (total sessions, kcal burned, volume lifted)."
+* "Write a full Playwright E2E test suite covering registration, login, workout log, food log, and meal plans."
+* "Fix the failing Playwright tests — strict mode violations from ambiguous locators and missing label/id associations on form fields."
+* "Write a README for the webapp client explaining how to run it, connect it to the cloud service, and run the E2E tests."
+
+Token usage (Claude Sonnet 4.6): approximately 200K output tokens and 50M input tokens, mostly cached context re-read on each turn.
 
 ### Giselle Muriel
 Did not use AI in creation of code, tests, or README documentation.

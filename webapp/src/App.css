@@ -1,0 +1,99 @@
+.app { min-height: 100svh; display: flex; flex-direction: column; }
+
+/* ── buttons ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 18px; border-radius: 8px; border: none;
+  font-size: 14px; font-weight: 600; transition: opacity .15s; white-space: nowrap;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-green  { background: var(--green); color: #000; }
+.btn-blue   { background: #3b82f6; color: #fff; }
+.btn-ghost  { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+.btn-sm     { padding: 6px 12px; font-size: 13px; }
+.btn:not(:disabled):hover { opacity: .85; }
+
+/* ── card ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+}
+
+/* ── form controls ── */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 12px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.field input, .field select, .field textarea {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; color: var(--text-h); font-size: 14px;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
+.field textarea { resize: vertical; min-height: 80px; }
+
+/* ── banners ── */
+.error-box   { background: var(--red-dim);    border: 1px solid rgba(239,68,68,.3);  border-radius: 8px; padding: 10px 14px; color: var(--red);   font-size: 14px; }
+.success-box { background: var(--green-dim);  border: 1px solid var(--green-border); border-radius: 8px; padding: 10px 14px; color: var(--green); font-size: 14px; }
+.info-box    { background: rgba(59,130,246,.1); border: 1px solid rgba(59,130,246,.3); border-radius: 8px; padding: 10px 14px; color: #93c5fd; font-size: 14px; }
+
+/* ── goal pills ── */
+.goal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.goal-pill {
+  padding: 12px 8px; border-radius: 10px; border: 2px solid var(--border);
+  background: var(--surface2); text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.goal-pill:hover { border-color: var(--green); }
+.goal-pill.active { border-color: var(--green); background: var(--green-dim); }
+.goal-pill .emoji { font-size: 20px; display: block; margin-bottom: 2px; }
+.goal-pill .glabel { font-weight: 700; font-size: 13px; color: var(--text-h); display: block; }
+.goal-pill .gdesc  { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+
+/* ── recipe card ── */
+.recipe-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.recipe-card h3 { font-size: 15px; font-weight: 700; }
+.tag {
+  font-size: 12px; padding: 3px 10px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-dim);
+}
+.tag.green { background: var(--green-dim); border-color: var(--green-border); color: var(--green); }
+.tag.blue  { background: rgba(59,130,246,.12); border-color: rgba(59,130,246,.3); color: #93c5fd; }
+.recipe-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.macros { display: flex; gap: 16px; flex-wrap: wrap; }
+.macro .val { font-size: 17px; font-weight: 700; color: var(--text-h); display: block; }
+.macro .lbl { font-size: 11px; color: var(--text-dim); text-transform: uppercase; }
+
+/* ── tabs ── */
+.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tab-btn {
+  padding: 12px 18px; background: none; border: none; border-bottom: 2px solid transparent;
+  color: var(--text-dim); font-size: 14px; font-weight: 600; margin-bottom: -1px;
+  transition: color .15s, border-color .15s; cursor: pointer;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+
+/* ── layout helpers ── */
+.page-wrap { max-width: 780px; margin: 0 auto; padding: 28px 16px; display: flex; flex-direction: column; gap: 20px; width: 100%; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row   { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin-bottom: 10px; }
+.spinner { color: var(--text-dim); font-size: 14px; padding: 24px 0; text-align: center; }
+.empty-state { text-align: center; color: var(--text-dim); padding: 40px; font-size: 14px; }
+
+/* ── workout-specific ── */
+.exercise-row {
+  display: grid; grid-template-columns: 1fr 60px 60px 80px auto;
+  gap: 8px; align-items: center; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+}
+.exercise-row .ex-name { font-weight: 600; color: var(--text-h); font-size: 14px; }
+.exercise-row .ex-stat { font-size: 13px; color: var(--text-dim); text-align: center; }
+.exercise-row .ex-stat span { display: block; font-size: 11px; color: var(--text-dim); opacity: .6; }
+.session-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+}
+.session-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.session-date { font-weight: 700; color: var(--text-h); font-size: 15px; }
+.session-meta { font-size: 13px; color: var(--text-dim); }
