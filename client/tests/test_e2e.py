@@ -257,10 +257,6 @@ class TestMealPlans:
         assert fetched["id"] == plan_id
         api.delete_mealplan(plan_id)
 
-    @pytest.mark.xfail(
-        reason="Cloud service returns 500 on DELETE mealplan — known service bug",
-        strict=False,
-    )
     def test_delete_plan(self, api):
         plan = api.create_mealplan(
             time_frame="day",
@@ -285,10 +281,6 @@ class TestMealPlans:
             api.create_mealplan("month", 2000, [], [], 60)
         assert exc_info.value.response.status_code == 400
 
-    @pytest.mark.xfail(
-        reason="Cloud service returns 500 on PATCH mealplan — known service bug",
-        strict=False,
-    )
     def test_swap_meal_in_plan(self, api):
         plan = api.create_mealplan(
             time_frame="day",

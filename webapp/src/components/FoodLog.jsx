@@ -47,6 +47,17 @@ export default function FoodLog({ profile, onTotalChange }) {
     setManualName(""); setManualCals("");
   }
 
+  async function tryAnother() {
+    if (recipeResult?.recipe_id) {
+      try {
+        await api.saveRecipe(profile.clientId, profile.apiKey, recipeResult.recipe_id);
+      } catch (_) {
+        // already saved or save failed — still try to get next
+      }
+    }
+    searchRecipe();
+  }
+
   async function searchRecipe() {
     setRecipeError(null); setRecipeResult(null); setSearching(true);
     try {
@@ -167,7 +178,7 @@ export default function FoodLog({ profile, onTotalChange }) {
         </button>
         <button type="button" className="btn btn-blue btn-sm" style={{ height: 40 }}
           onClick={() => { setShowRecipe(s => !s); setRecipeResult(null); setRecipeError(null); }}>
-          🔍 Find recipe
+          🔍 Suggest a recipe
         </button>
       </form>
 
@@ -207,12 +218,12 @@ export default function FoodLog({ profile, onTotalChange }) {
                   {recipeResult.nutrients?.kcal && (
                     <div style={{ fontSize: 15, fontWeight: 700, color: "var(--yellow)", marginTop: 4 }}>
                       {Math.round(recipeResult.nutrients.kcal)} kcal
-                      {recipeResult.nutrients.protein && ` · ${Math.round(recipeResult.nutrients.protein)}g protein`}
+                      {recipeResult.nutrients.protein_g && ` · ${Math.round(recipeResult.nutrients.protein_g)}g protein`}
                     </div>
                   )}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button className="btn btn-ghost btn-sm" onClick={searchRecipe} disabled={searching}>
+                  <button className="btn btn-ghost btn-sm" onClick={tryAnother} disabled={searching}>
                     Try another
                   </button>
                   <button className="btn btn-green btn-sm" onClick={addRecipe}

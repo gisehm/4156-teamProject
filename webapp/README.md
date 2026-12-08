@@ -60,14 +60,6 @@ https://meal-planning-service-441033941199.us-east1.run.app
 
 Just run `npm run dev` and register — the app will register your account with the live service automatically.
 
-### Production build pointing at a custom service URL
-
-```bash
-VITE_API_URL=https://your-service-url.run.app npm run build
-```
-
-The built `dist/` folder can be served from any static host. All `/v1/*` calls go directly to `VITE_API_URL` (no proxy in production).
-
 ---
 
 ## Login and accounts

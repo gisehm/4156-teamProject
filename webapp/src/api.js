@@ -1,6 +1,5 @@
-// In dev the Vite proxy forwards /v1/* to the service (no CORS needed).
-// In a production build set VITE_API_URL to the full service URL.
-const BASE = import.meta.env.VITE_API_URL || "";
+// Vite proxy forwards /v1/* to the service (no CORS needed).
+const BASE = "";
 
 async function req(method, path, body, apiKey) {
   const headers = { "Content-Type": "application/json" };
