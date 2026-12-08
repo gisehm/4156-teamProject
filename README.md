@@ -29,43 +29,45 @@ The endpoints are listed below in the "API Endpoints" section, with brief descri
 
 Service URL: https://meal-planning-service-441033941199.us-east1.run.app
 
-The application defaults to the `local` profile, which uses local files. For
-persistent cloud storage, set `SPRING_PROFILES_ACTIVE=cloud` and
-`GCS_BUCKET_NAME` to an existing bucket name (without `gs://`). Leave `local`,
-`test` and `mealplan-demo` out of the active profiles for this deployment.
+The application defaults to the `local` profile, which uses local files.
+On December 7, 2026, Giselle confirmed the team's bucket is `mps_data` and
+reported deploying with `SPRING_PROFILES_ACTIVE=prod` and
+`GCS_BUCKET_NAME=mps_data`.
 
-Select a Cloud Run runtime service account that can read, create and replace
-objects in that bucket. The Google Storage SDK uses application-default
+Both `prod` and `cloud` select `GcsStorageService`, whose profile condition is
+`!test & !local`. Keep `local`, `test` and `mealplan-demo` out of the active
+profiles for this deployment so it uses GCS and the real recipe catalog.
+
+The configured Cloud Run runtime service account must be able to read, create
+and replace objects in that bucket. The Google Storage SDK uses application-default
 credentials from this runtime identity; `gcloud auth login` authenticates the
 deployer and does not grant the running service access to the bucket. At startup,
 the GCS adapter initializes missing `clients.json`, `food_recipes.json`,
 `mealplans.json` and `libraries.json` from the bundled data and preserves existing
 objects.
 
-From the repository root, replace the two placeholders with the bucket and
-runtime service account selected for the deployment, then deploy:
+To deploy with those profile and bucket settings from the repository root:
 
 ```bash
 gcloud auth login
 gcloud config set project meal-planning-service-516517
-mealplan_bucket_name='<existing-bucket-name>'
-mealplan_runtime_service_account='<runtime-service-account-email>'
 cd MealPlanningService
 gcloud run deploy meal-planning-service --source . --region us-east1 \
   --allow-unauthenticated \
-  --service-account="$mealplan_runtime_service_account" \
-  --update-env-vars="SPRING_PROFILES_ACTIVE=cloud,GCS_BUCKET_NAME=$mealplan_bucket_name"
+  --update-env-vars="SPRING_PROFILES_ACTIVE=prod,GCS_BUCKET_NAME=mps_data"
 ```
 
-`--update-env-vars` keeps other configured environment variables. The Dockerfile
+This example uses `--update-env-vars` to keep other configured environment
+variables; the reported deployment command used `--set-env-vars` with the same
+profile and bucket values. The Dockerfile
 does not set the storage profile or bucket, so these settings belong to the
 Cloud Run revision. Public Cloud Run access still requires an application
 `X-API-Key` on every endpoint except client registration.
 
-These are configuration requirements. Confirm the bucket, runtime service
-account, its bucket permissions and the revision receiving traffic in the
-deployment's Cloud Run settings; those deployed values have not been inspected
-for this guide. See [GCS startup and verification scope](MealPlanningService/docs/mealplan-post-local.md#gcs-startup-and-verification-scope)
+The profile and bucket values above are maintainer-reported deployment settings.
+The revision receiving traffic, its environment, runtime service account and
+bucket permissions have not been independently inspected for this guide.
+See [GCS startup and verification scope](MealPlanningService/docs/mealplan-post-local.md#gcs-startup-and-verification-scope)
 for the local ADC setup and SDK test scope, and Google's guides to
 [environment variables](https://cloud.google.com/run/docs/configuring/services/environment-variables)
 and [service identity](https://cloud.google.com/run/docs/securing/service-identity).
@@ -445,7 +447,7 @@ Removes a recipe from the client's library. Returns the removed recipe.
 
 POST creates a day or week from the real recipe catalog and the shared
 standard-portion nutrition estimates. It uses local files under `local`,
-or the configured GCS bucket under `cloud`. The request uses
+or the configured GCS bucket under `prod` or `cloud`. The request uses
 `time_frame`, `max_calories`, `diet_type`, `allergens`, and
 `max_prep_time_mins`; the response uses the shared model's camelCase fields.
 After generating the full schedule, it caches selected catalog IDs in the

@@ -3,7 +3,8 @@
 POST is available in ordinary local and cloud startup. It reads the real
 `food_recipes.json`, uses the shared `nutritionFor(recipe)` estimates and
 saves the team's `MealPlan` through `StorageService`. Local startup selects
-files; `cloud` selects GCS. Only explicit `local,mealplan-demo` uses fixtures.
+files; `prod` and `cloud` select GCS. Only explicit `local,mealplan-demo` uses
+fixtures.
 
 The shared nutrition implementation and real-catalog POST integration are
 included in `main`; no separate nutrition branch is required. POST and the
@@ -150,6 +151,9 @@ GCS uses application-default credentials (ADC). On a developer machine,
 `gcloud auth application-default login` establishes ADC interactively. The
 account needs read/create/update access to the intended project bucket.
 On Cloud Run, use its configured runtime identity. Never commit credentials.
+
+The `cloud` profile below selects the same GCS adapter as the hosted deployment's
+reported `prod` profile. This local run uses a separate test bucket.
 
 From the project root, after selecting a test bucket and setting its name:
 
