@@ -28,10 +28,10 @@ GOALS = {
         "label": "Bulk (high-protein, 3200 kcal/day)",
     },
     "cut": {
-        "diet_types": ["low_fat", "low_carb"],
+        "diet_types": ["low_fat"],
         "max_calories": 1600,
         "max_prep_time_mins": 45,
-        "label": "Cut (low-fat + low-carb, 1600 kcal/day)",
+        "label": "Cut (low-fat, 1600 kcal/day)",
     },
     "maintain": {
         "diet_types": [],
@@ -386,7 +386,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "fitness goals:\n"
             "  bulk     high-protein diet, 3200 kcal/day — for muscle gain\n"
-            "  cut      low-fat + low-carb, 1600 kcal/day — for fat loss\n"
+            "  cut      low-fat, 1600 kcal/day — for fat loss\n"
             "  maintain balanced macros, 2200 kcal/day — for active maintenance\n"
             "\nexamples:\n"
             "  fitmeals register alice\n"

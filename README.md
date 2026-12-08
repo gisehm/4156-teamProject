@@ -39,6 +39,13 @@ Service can be deployed using Google Cloud Run. Here is what you need to do:
     1. `gcloud run deploy meal-planning-service --source . --region us-east1 --allow-unauthenticated`
 4. Enjoy!
 
+## Clients
+
+Two independent clients are included that talk to the service over its public REST API:
+
+- **FitTrack** — React web app (workout log, food log, calorie summary, meal plans). See [`webapp/README.md`](webapp/README.md).
+- **fitmeals CLI** — Python command-line client that maps fitness goals (bulk / cut / maintain) to diet and calorie constraints. See [`client/README.md`](client/README.md).
+
 ## Running Tests
 
 The unit tests are located under the directory ```MealPlanningService/src/test/java/com/coms4156/mealplanningservice```.

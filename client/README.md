@@ -30,7 +30,7 @@ implements the same endpoints.
 | Goal | Diet tags | Calories/day | Max prep |
 |---|---|---|---|
 | `bulk` | `high_protein` | 3200 kcal | 90 min |
-| `cut` | `low_fat`, `low_carb` | 1600 kcal | 45 min |
+| `cut` | `low_fat` | 1600 kcal | 45 min |
 | `maintain` | *(none)* | 2200 kcal | 60 min |
 
 All presets can be overridden with `--max-calories`, `--max-prep`, or `--diet`.
